@@ -1,3 +1,7 @@
+## PsicoCam - BackEnd
+
+API REST desarrollada en Node.js para el proyecto **PsicoCam: Sistema de Monitoreo y Alerta Temprana para Boxes Clínicos.**
+
 ## Estructura del proyecto
 
 ```text
