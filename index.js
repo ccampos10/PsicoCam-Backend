@@ -1,6 +1,7 @@
 const express = require('express');
 const alertaRoutes = require('./src/routes/alertaRoutes');
 const bitacoraRoutes = require('./src/routes/bitacoraRoutes');
+const { conectarMongo } = require('./src/config/mongo');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -14,6 +15,11 @@ app.get('/', (req, res) => {
 app.use('/api', alertaRoutes);
 app.use('/api', bitacoraRoutes);
 
-app.listen(PORT, () => {
+async function iniciarServidor() {
+  await conectarMongo();
+  app.listen(PORT, () => {
     console.log(`Servidor ejecutándose en http://localhost:${PORT}`);
-});
+  });
+}
+
+iniciarServidor();
