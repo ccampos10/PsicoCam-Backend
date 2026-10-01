@@ -7,7 +7,7 @@ const MAPA_ESTADO_INVERSO = { correcta: "Positiva", "falso positivo": "Negativa"
 function formatearAlerta(alertaMongo) {
   const [fecha, hora] = alertaMongo.fecha_hora.split("T");
   return {
-    id: alertaMongo._id,
+    id: alertaMongo._id.toString(),
     box: `Box ${alertaMongo.numero_BOX}`,
     categoria: alertaMongo.tipo_alerta,
     nivel: MAPA_NIVEL[alertaMongo.nivel_urgencia] ?? alertaMongo.nivel_urgencia,
