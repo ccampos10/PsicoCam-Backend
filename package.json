@@ -21,6 +21,7 @@
   "homepage": "https://github.com/ccampos10/PsicoCam-Backend#readme",
   "dependencies": {
     "express": "^5.2.1",
-    "jsonwebtoken": "^9.0.3"
+    "jsonwebtoken": "^9.0.3",
+    "sqlite3": "^6.0.1"
   }
 }
