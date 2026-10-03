@@ -18,7 +18,7 @@ app.get('/', (req, res, next) => {
 });
 
 // Sirve los archivos JavaScript, CSS e imágenes que necesita el frontend.
-app.use(express.static(carpetaFrontend, { index: false }));
+app.use('/resources', express.static(carpetaFrontend, { index: false }));
 
 app.listen(PORT, () => {
     console.log(`Servidor ejecutándose en http://localhost:${PORT}`);
