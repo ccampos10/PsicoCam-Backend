@@ -41,10 +41,10 @@ Instalar las dependencias necesarias:
 npm install
 ```
 
-Iniciar el entorno de desarrollo:
+Iniciar el servidor:
 
 ```bash
-npm run dev
+npm start
 ```
 
 O para iniciar en modo producción:
@@ -70,3 +70,22 @@ Cliente (Frontend)
 ```
 
 Esta separación de responsabilidades asegura que los controladores no escriban consultas a la base de datos directamente, y que las reglas de negocio en los servicios puedan ser testeadas de manera independiente.
+
+## Servir el frontend compilado
+
+`GET /` entrega el archivo `index.html` del frontend compilado. El servidor también publica los archivos estáticos de esa compilación (JavaScript, CSS, imágenes y fuentes).
+
+Por defecto, busca `../PsicoCam-web/dist` desde la carpeta donde se encuentra `index.js`. No depende del directorio desde el que se ejecute Node.js.
+
+1. En la carpeta de PsicoCam-web, instala las dependencias con `npm install` y compila con `npm run build`. Vite genera `dist`; no se debe servir el `index.html` del código fuente.
+2. En la carpeta de PsicoCam-Backend, ejecuta `npm install` y `npm start`.
+3. Abre `http://localhost:3000/`. Si configuras `PORT`, utiliza ese puerto.
+
+Si la compilación está en otra ubicación, configura `FRONTEND_DIST` antes de iniciar. Ejemplo en PowerShell:
+
+$env:FRONTEND_DIST = 'C:\ruta\al\frontend\dist'
+npm start
+
+También se aceptan rutas relativas a la carpeta de `index.js`. Al desplegar, copia la compilación y configura su ubicación. Después de modificar el frontend, vuelve a compilarlo.
+
+Si falta `index.html`, `/` responde con HTTP 503 y un mensaje indicando que se debe compilar o configurar la ruta. Las rutas desconocidas conservan la respuesta 404; esta tarea no incorpora el fallback de navegación directa de React Router.
