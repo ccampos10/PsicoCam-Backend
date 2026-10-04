@@ -19,7 +19,15 @@
     "url": "https://github.com/ccampos10/PsicoCam-Backend/issues"
   },
   "homepage": "https://github.com/ccampos10/PsicoCam-Backend#readme",
+  "engines": {
+    "node": ">=22"
+  },
+  "allowScripts": {
+    "bcrypt": true,
+    "sqlite3": true
+  },
   "dependencies": {
+    "bcrypt": "^6.0.0",
     "express": "^5.2.1",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.10.4",
