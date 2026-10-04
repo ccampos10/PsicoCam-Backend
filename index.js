@@ -27,3 +27,4 @@ app.use('/resources', express.static(carpetaFrontend, { index: false }));
 app.listen(PORT, () => {
     console.log(`Servidor ejecutándose en http://localhost:${PORT}`);
 });
+// hola mundo
