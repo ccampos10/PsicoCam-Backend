@@ -27,6 +27,7 @@
     "sqlite3": true
   },
   "dependencies": {
+    "dotenv": "^18.0.5",
     "bcrypt": "^6.0.0",
     "express": "^5.2.1",
     "jsonwebtoken": "^9.0.3",
