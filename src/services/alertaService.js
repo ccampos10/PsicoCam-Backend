@@ -1,11 +1,11 @@
-const { AlertaRepository } = require("../repositories/AlertaRepository");
+const mongoRepository = require("../repositories/mongoRepository");
 
-const MAPA_NIVEL = { Rojo: "Alto", Amarillo: "Medio", Verde: "Bajo" };
-const MAPA_ESTADO = { Positiva: "correcta", Negativa: "falso positivo" };
+const MAPA_NIVEL = { Rojo: "Alto", Amarillo: "Medio", Verde: "Bajo", verde: "Bajo" };
+const MAPA_ESTADO = { Positiva: "correcta", Negativa: "falso positivo", negativa: "falso positivo" };
 const MAPA_ESTADO_INVERSO = { correcta: "Positiva", "falso positivo": "Negativa" };
 
 function formatearAlerta(alertaMongo) {
-  const [fecha, hora] = alertaMongo.fecha_hora.split("T");
+  const [fecha, hora] = alertaMongo.fecha_hora_gen.split("T");
   return {
     id: alertaMongo._id.toString(),
     box: `Box ${alertaMongo.numero_BOX}`,
@@ -20,19 +20,19 @@ function formatearAlerta(alertaMongo) {
 
 const alertaService = {
   async listarAlertas() {
-    const alertas = await AlertaRepository.findAll();
+    const alertas = await mongoRepository.obtenerAlertas();
     return alertas.map(formatearAlerta);
   },
 
   async obtenerAlertaPorId(id) {
-    const alerta = await AlertaRepository.findById(id);
+    const alerta = await mongoRepository.obtenerAlertaPorId(id);
     return alerta ? formatearAlerta(alerta) : null;
   },
 
   async clasificarAlerta(id, nuevoEstadoEvaluacion) {
     const clasificacion = MAPA_ESTADO_INVERSO[nuevoEstadoEvaluacion];
     if (!clasificacion) return { error: "estado_invalido" };
-    const actualizada = await AlertaRepository.updateClasificacion(id, clasificacion);
+    const actualizada = await mongoRepository.clasificarAlerta(id, clasificacion);
     return actualizada ? formatearAlerta(actualizada) : null;
   },
 };

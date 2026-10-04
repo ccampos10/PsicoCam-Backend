@@ -1,10 +1,10 @@
 const { Router } = require("express");
 const { listarRegistros, obtenerRegistroPorId } = require("../controllers/bitacoraController");
-const { verificarSesion } = require("../middlewares/auth");
+const { verificarToken } = require("./authMiddleware");
 
 const router = Router();
 
-router.get("/bitacora", verificarSesion, listarRegistros);
-router.get("/bitacora/id", verificarSesion, obtenerRegistroPorId);
+router.get("/bitacora", verificarToken, listarRegistros);
+router.get("/bitacora/id", verificarToken, obtenerRegistroPorId);
 
 module.exports = router;

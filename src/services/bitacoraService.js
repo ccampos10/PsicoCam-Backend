@@ -1,40 +1,40 @@
-const { ObjectId } = require("mongodb");
-const { BitacoraRepository } = require("../repositories/BitacoraRepository");
+const mongoRepository = require("../repositories/mongoRepository");
 
 function formatearRegistro(registroMongo) {
+  const [fecha, hora] = registroMongo.fecha_hora.split("T");
   return {
     id: registroMongo._id.toString(),
-    fecha: registroMongo.fecha,
-    hora: registroMongo.hora,
+    fecha,
+    hora: hora?.slice(0, 5),
     usuario: registroMongo.usuario,
     nivel: registroMongo.clasificacion,
-    detalle: registroMongo.descripcion,
+    accion: registroMongo.accion,
+    detalle: registroMongo.detalle,
     alertaId: registroMongo.alerta ? registroMongo.alerta.toString() : null,
   };
 }
 
 const bitacoraService = {
   async listarRegistros() {
-    const registros = await BitacoraRepository.findAll();
+    const registros = await mongoRepository.obtenerBitacora();
     return registros.map(formatearRegistro);
   },
 
   async obtenerRegistroPorId(id) {
-    const registro = await BitacoraRepository.findById(id);
+    const registro = await mongoRepository.obtenerRegistroBitacoraPorId(id);
     return registro ? formatearRegistro(registro) : null;
   },
 
-  async registrarEvento({ usuario, descripcion, alerta = null, clasificacion = "Información" }) {
-    const ahora = new Date();
-    const nuevoRegistro = await BitacoraRepository.insertar({
-      fecha: ahora.toISOString().split("T")[0],
-      hora: ahora.toTimeString().slice(0, 5),
-      usuario,
+  async registrarEvento({ usuario, accion, descripcion, alerta = null, clasificacion = "Información" }) {
+    const nuevoRegistro = await mongoRepository.crearRegistroBitacora({
+      fecha_hora: new Date().toISOString(),
+      usuario: usuario || "sistema",
       clasificacion,
-      descripcion,
-      alerta: alerta && ObjectId.isValid(alerta) ? new ObjectId(alerta) : null,
+      accion,
+      detalle: descripcion,
+      alerta,
     });
-    return formatearRegistro(nuevoRegistro);
+    return formatearRegistro(nuevoRegistro.toObject ? nuevoRegistro.toObject() : nuevoRegistro);
   },
 };
 

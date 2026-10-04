@@ -33,7 +33,8 @@ async function clasificarAlerta(req, res) {
     if (resultado.error) return enviarError(res, 400, "Valor de clasificación inválido");
 
     await bitacoraService.registrarEvento({
-      usuario: null, // TODO: completar cuando exista la sesión autenticada
+      usuario: req.usuario?.correo || req.usuario?.id || "desconocido",
+      accion: "clasificar_alerta",
       descripcion: `Alerta ${id} clasificada como "${resultado.estado_evaluacion}"`,
       alerta: id,
     });
