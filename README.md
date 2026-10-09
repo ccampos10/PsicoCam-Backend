@@ -90,6 +90,10 @@ También se aceptan rutas relativas a la carpeta de `index.js`. Al desplegar, co
 
 Si falta `index.html`, `/` responde con HTTP 503 y un mensaje indicando que se debe compilar o configurar la ruta. Las rutas desconocidas conservan la respuesta 404; esta tarea no incorpora el fallback de navegación directa de React Router.
 
+## API temporal para integración del frontend
+
+Mientras se incorpora la base de datos, el backend expone `/api/sesion`, `/api/bitacora`, `/api/alertas` y `/api/configuracion` con datos en memoria. Para probar el login se creo estas credenciales `admin@psicocam.cl` / `admin123` o `juan.perez@psicocam.cl` / `usuario123`. Estos usuarios, contraseñas y cambios desaparecen al reiniciar el servidor y deben reemplazarse por persistencia y hash de contraseñas antes de producción.
+
 ## Recursos estáticos en /resources
 
 El middleware express.static publica la carpeta de compilación exclusivamente bajo /resources. La ruta / sigue entregando el HTML principal.
