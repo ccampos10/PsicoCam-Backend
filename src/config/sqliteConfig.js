@@ -1,0 +1,25 @@
+const sqlite3 = require('sqlite3').verbose();
+const path = require('path');
+
+const DB_PATH = process.env.SQLITE_DB_PATH || path.resolve(__dirname, '../../psicocam.sqlite');
+
+const db = new sqlite3.Database(DB_PATH, (err) => {
+    if (err) {
+        console.error('Error al conectar con la base de datos SQLite:', err.message);
+    }
+});
+
+db.serialize(() => {
+    db.run(`
+        CREATE TABLE IF NOT EXISTS Usuario (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            correo VARCHAR(50) UNIQUE NOT NULL,
+            nombre VARCHAR(50) NOT NULL,
+            password_hash VARCHAR(255) NOT NULL,
+            rol VARCHAR(25) NOT NULL CHECK (rol IN ('supervisor', 'administrador')),
+            esta_activo BOOLEAN NOT NULL DEFAULT 1
+        )
+    `);
+});
+
+module.exports = db;
