@@ -1,4 +1,4 @@
-const mongoRepository = require("../repositories/mongoRepository");
+const mongoRepository = require("../repositories/repositorioDatos");
 
 function formatearRegistro(registroMongo) {
   const [fecha, hora] = registroMongo.fecha_hora.split("T");

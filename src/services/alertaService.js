@@ -1,4 +1,4 @@
-const mongoRepository = require("../repositories/mongoRepository");
+const mongoRepository = require("../repositories/repositorioDatos");
 
 const MAPA_NIVEL = { Rojo: "Alto", Amarillo: "Medio", Verde: "Bajo", verde: "Bajo" };
 const MAPA_ESTADO = { Positiva: "correcta", Negativa: "falso positivo", negativa: "falso positivo" };

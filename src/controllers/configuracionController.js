@@ -1,4 +1,4 @@
-const mongoRepository = require('../repositories/mongoRepository');
+const mongoRepository = require('../repositories/repositorioDatos');
 
 const mensajeError = (error) => {
     if (error && error.status) {
