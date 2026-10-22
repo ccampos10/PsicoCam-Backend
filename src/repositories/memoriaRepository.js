@@ -45,7 +45,7 @@ const memoriaRepository = {
         return alerta;
     },
 
-    async clasificarAlerta(id, clasificacion, fecha_hora_clas) {
+    async clasificarAlerta(id, clasificacion, fecha_hora_clas = new Date().toISOString()) {
         const alerta = await this.obtenerAlertaPorId(id);
         if (!alerta) return null;
         alerta.clasificacion = clasificacion;

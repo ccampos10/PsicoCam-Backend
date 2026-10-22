@@ -14,6 +14,7 @@ function formatearAlerta(alertaMongo) {
     fecha,
     hora: hora?.slice(0, 5),
     estado_evaluacion: alertaMongo.clasificacion ? MAPA_ESTADO[alertaMongo.clasificacion] : "neutro",
+    fecha_evaluacion: alertaMongo.fecha_hora_clas || null,
     supervisor: alertaMongo.correo_destino,
   };
 }
