@@ -20,6 +20,12 @@ db.serialize(() => {
             esta_activo BOOLEAN NOT NULL DEFAULT 1
         )
     `);
+    // Migración aditiva
+    db.run('ALTER TABLE Usuario ADD COLUMN ultimo_acceso TEXT', (error) => {
+        if (error && !/duplicate column name: ultimo_acceso/i.test(error.message)) {
+            throw error;
+        }
+    });
 });
 
 module.exports = db;

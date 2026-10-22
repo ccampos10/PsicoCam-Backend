@@ -9,6 +9,8 @@ const router = express.Router();
 router.get('/usuarios', verificarToken, requireAdmin, usuarioController.obtenerUsuarios);
 
 // SCRUM-397: alta de usuarios autenticada
-router.post('/usuarios', verificarToken, usuarioController.crearUsuario);
+router.post('/usuarios', verificarToken, requireAdmin, usuarioController.crearUsuario);
+router.patch('/usuarios/:id', verificarToken, requireAdmin, usuarioController.actualizarUsuario);
+router.delete('/usuarios/:id', verificarToken, requireAdmin, usuarioController.eliminarUsuario);
 
 module.exports = router;

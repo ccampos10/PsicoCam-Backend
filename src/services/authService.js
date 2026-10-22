@@ -83,6 +83,14 @@ const authService = {
 
         const token = jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
 
+        const ultimoAcceso = new Date().toISOString();
+        if (!await usuarioRepository.registrarUltimoAcceso(usuario.id, ultimoAcceso)) {
+            const error = new Error(mensajeCredencialesInvalidas);
+            error.status = 401;
+            throw error;
+        }
+        usuario.ultimo_acceso = ultimoAcceso;
+
         const expiresIn = JWT_EXPIRES_IN;
 
         return {

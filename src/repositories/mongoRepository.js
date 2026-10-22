@@ -25,6 +25,11 @@ const ContactoRespaldoSchema = new Schema(
     { collection: 'contacto_respaldo', versionKey: false }
 );
 
+const NotificacionesCorreoSchema = new Schema({
+    modo: { type: String, enum: ['asignado', 'todos'], required: true },
+    incluirAdministradores: { type: Boolean, required: true }
+}, { collection: 'notificaciones_correo', versionKey: false });
+
 const AlertaSchema = new Schema(
     {
         numero_BOX: {
@@ -83,6 +88,7 @@ const BitacoraSchema = new Schema(
 
 const HoraOperacion = mongoose.models.HoraOperacion || mongoose.model('HoraOperacion', HoraOperacionSchema);
 const ContactoRespaldo = mongoose.models.ContactoRespaldo || mongoose.model('ContactoRespaldo', ContactoRespaldoSchema);
+const NotificacionesCorreo = mongoose.models.NotificacionesCorreo || mongoose.model('NotificacionesCorreo', NotificacionesCorreoSchema);
 const Alertas = mongoose.models.Alertas || mongoose.model('Alertas', AlertaSchema);
 const Bitacora = mongoose.models.Bitacora || mongoose.model('Bitacora', BitacoraSchema);
 
@@ -150,6 +156,14 @@ const mongoRepository = {
             { correo },
             { new: true, upsert: true, runValidators: true }
         ).lean();
+    },
+
+    async obtenerNotificacionesCorreo() {
+        return await NotificacionesCorreo.findOne().lean() || { modo: 'asignado', incluirAdministradores: false };
+    },
+
+    async actualizarNotificacionesCorreo(datos) {
+        return await NotificacionesCorreo.findOneAndUpdate({}, { $set: datos }, { new: true, upsert: true, runValidators: true }).lean();
     }
 };
 

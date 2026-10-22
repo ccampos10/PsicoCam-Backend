@@ -11,6 +11,7 @@ test('la evaluación registra y devuelve su fecha, y conserva los registros sin 
         correo_destino: 'ana@example.cl'
     });
     assert.equal((await alertaService.obtenerAlertaPorId(sinFecha._id)).fecha_evaluacion, null);
+    assert.equal((await alertaService.obtenerAlertaPorId(sinFecha._id)).fecha_generacion, sinFecha.fecha_hora_gen);
     const evaluada = await alertaService.clasificarAlerta('alerta-desarrollo-1', 'correcta');
     assert.ok(Number.isFinite(Date.parse(evaluada.fecha_evaluacion)));
     assert.equal((await alertaService.obtenerAlertaPorId(evaluada.id)).fecha_evaluacion, evaluada.fecha_evaluacion);

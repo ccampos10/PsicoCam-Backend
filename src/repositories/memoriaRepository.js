@@ -26,6 +26,7 @@ const alertas = [
 const bitacora = [];
 let horaOperacion = { hora_inicio: '08:00', hora_termino: '22:00' };
 let contactoRespaldo = { correo: 'admin@psicocam.cl' };
+let notificacionesCorreo = { modo: 'asignado', incluirAdministradores: false };
 let siguienteRegistro = 1;
 
 const memoriaRepository = {
@@ -83,6 +84,15 @@ const memoriaRepository = {
     async actualizarContactoRespaldo(datos) {
         contactoRespaldo = { ...contactoRespaldo, ...datos };
         return contactoRespaldo;
+    },
+
+    async obtenerNotificacionesCorreo() {
+        return { ...notificacionesCorreo };
+    },
+
+    async actualizarNotificacionesCorreo(datos) {
+        notificacionesCorreo = { ...datos };
+        return { ...notificacionesCorreo };
     },
 };
 
