@@ -33,6 +33,78 @@ Backend/
 - **package-lock.json**: archivo generado automáticamente que bloquea las versiones exactas de las dependencias instaladas, garantizando instalaciones idénticas en distintos entornos.
 - **.gitignore**: especifica qué archivos o carpetas (como `node_modules` o archivos `.env`) deben ser ignorados por el sistema de control de versiones Git.
 
+## Bases de datos
+El backend de PsicoCam utiliza dos sistemas de bases de datos: SQLite para la gestión de usuarios y MongoDB para almacenar alertas, registros de bitácora y configuraciones relacionadas con la operación del sistema.
+ 
+  ## SQLite
+  SQLite se utiliza para almacenar las cuentas de usuario del sistema. La conexión y la creación de la tabla se gestionan desde src/config/sqliteConfig.js.
+
+  Configuracion:
+  - Archivo de configuración: src/config/sqliteConfig.js.
+  - Repositorio de acceso: src/repositories/usuarioRepository.js.
+  - Archivo predeterminado: psicocam.sqlite, ubicado en la raíz del backend.
+  - Variable de entorno: SQLITE_DB_PATH, permite especificar una ruta alternativa para el archivo de la base de datos.
+  - Tabla: Usuario.
+  - Creación: la tabla se crea automáticamente si no existe, mediante CREATE TABLE IF NOT EXISTS.
+
+  ## Estructura de la tabla de usuario 
+  Columna              tipo             restricciones y descripcion 
+ -  id                integer               clave primaria
+ -  correo            varchar(50)            obligatorio y unico
+ - nombre             varchar(50)            obligatorio
+ - password_hash      varchar(255)           obligatorio: almacena el hash de la contrasena 
+ - rol                varchar(25)            obligatorio: admite supervisor o administrador
+ - esta_activo        boolean                obligatorio: valor predeterminado
+
+ El acceso a esta tabla se realiza mediante src/repositories/usuarioRepository.js. Este repositorio ejecuta consultas SQL para registrar usuarios, consultar sus datos y verificar su estado de actividad y sus credenciales.
+
+  ## Mongodb
+  MongoDB se utiliza para almacenar las alertas, la bitácora del sistema y determinados datos de configuración. La conexión se define en src/config/mongoConfig.js mediante Mongoose.
+
+  Configuracion:
+  - Archivo de configuración de conexión: src/config/mongoConfig.js.
+  - Repositorio de acceso: src/repositories/mongoRepository.js.
+  - URI predeterminada: mongodb://127.0.0.1:27017/psicocam.
+  - Puerto predeterminado: 27017.
+  - Base de datos predeterminada: psicocam.
+  - Variable de entorno: MONGO_URI, permite especificar la URI de conexión.
+  - Versión del servidor MongoDB: 
+
+  ## Colecciones y modelos
+  Coleccion          modelo           proposito  
+ - alertas          Alertas          Almacena alertas generadas por el sistema, su clasificación, urgencia, fecha y hora, correo de destino y conversaciones asociadas.
+ - bitacora         Bitacora         Registra fecha y hora, usuario, clasificación, acción, detalle y una referencia opcional a una alerta.
+ - hora_operacion   HoraOperacion    Almacena las horas de inicio y término de operación.
+ - contacto_respaldo  ContactoRespaldo  Almacena el correo del contacto de respaldo.
+
+ Los esquemas y modelos se definen en src/repositories/mongoRepository.js. Los campos obligatorios, tipos y valores permitidos se establecen mediante los esquemas de Mongoose. Los modelos utilizan los nombres de colección indicados en la tabla y deshabilitan el campo de versión de Mongoose.
+
+  ## Configuracion del entorno 
+  Para configurar las conexiones, se puede crear un archivo .env en la raíz del backend tomando como referencia .env.example.
+  
+  Las variables relacionadas con las bases de datos son:
+  - SQLITE_DB_PATH: ruta opcional del archivo SQLite. Si no se define, se utiliza psicocam.sqlite en la raíz del backend.
+  - MONGO_URI: URI de conexión a MongoDB. Si no se define, se utiliza mongodb://127.0.0.1:27017/psicocam.
+  - MONGO_DB_NAME: aparece en el archivo de ejemplo, pero la configuración de conexión revisada no la utiliza directamente.
+
+  SQLite crea la tabla Usuario al inicializar su módulo de configuración. MongoDB requiere que el servidor esté disponible para establecer la conexión.
+
+  * Nota: la función conectarMongoDB() está definida en src/config/mongoConfig.js. Antes de afirmar que la conexión se inicia automáticamente al arrancar el backend, debe verificarse dónde se invoca esta función.
+
+## Flujo de acceso a los datos
+- Usuarios y autenticación: los servicios de usuario y autenticación utilizan usuarioRepository.js, que consulta la tabla Usuario en SQLite.
+- Alertas: alertaService.js utiliza mongoRepository.js para consultar y clasificar alertas.
+- Bitácora: bitacoraService.js utiliza el repositorio de MongoDB para gestionar los registros de actividad.
+- Configuración: configuracionController.js utiliza el repositorio de MongoDB para gestionar los horarios de operación y los contactos de respaldo.
+
+La separación entre repositorios permite que cada módulo acceda a su fuente de datos correspondiente.
+
+
+## Inicializacion y flujo de datos
+- SQLite: el módulo src/config/sqliteConfig.js abre la base de datos y crea la tabla Usuario si no existe. El repositorio src/repositories/usuarioRepository.js ejecuta las consultas SQL utilizadas por los servicios relacionados con usuarios y autenticación.
+
+- MongoDB: src/config/mongoConfig.js define la conexión mediante conectarMongoDB(). El repositorio src/repositories/mongoRepository.js contiene los modelos y las operaciones de acceso a las colecciones. Los servicios de alertas y bitácora, así como el controlador de configuración, utilizan estas operaciones.
+
 ## Ejecución del proyecto
 
 Instalar las dependencias necesarias:
