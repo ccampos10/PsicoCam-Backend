@@ -43,7 +43,7 @@ PsicoCam-Backend/
 
 | Archivo | Descripción |
 | --- | --- |
-| `index.js` | Punto de entrada. Carga las variables de entorno, inicializa el servidor Express, entrega el frontend compilado y levanta el puerto de escucha. |
+| `index.js` | Punto de entrada. Carga las variables de entorno, se conecta a MongoDB, monta la API bajo `/api`, entrega el frontend compilado y levanta el puerto de escucha. Opcionalmente crea un administrador de desarrollo al iniciar. |
 | `package.json` | Metadatos del proyecto, scripts de ejecución, versión requerida de Node.js y dependencias. |
 | `package-lock.json` | Versiones exactas de las dependencias instaladas, para que las instalaciones sean idénticas en distintos entornos. |
 | `.env.example` | Plantilla de las variables de entorno. |
@@ -53,9 +53,9 @@ PsicoCam-Backend/
 | `src/config/jwtConfig.js` | Secreto y duración de los tokens JWT. |
 | `src/config/mongoConfig.js` | Conexión a MongoDB. |
 | `src/config/sqliteConfig.js` | Conexión a la base de datos SQLite. |
-| `src/routes/apiRoutes.js` | Agrupa las rutas de la API. |
-| `src/routes/authMiddleware.js` | Middleware que verifica el token del usuario autenticado. |
-| `src/routes/roleMiddleware.js` | Middleware que restringe el acceso según el rol del usuario. |
+| `src/routes/apiRoutes.js` | Agrupa las rutas de usuarios, autenticación y configuración, y expone un `GET /` que responde que la API está operativa. |
+| `src/routes/authMiddleware.js` | Middleware `verificarToken`: valida el token JWT enviado en el encabezado `Authorization` (formato `Bearer <token>`). |
+| `src/routes/roleMiddleware.js` | Middleware `requireAdmin`: restringe el acceso a los usuarios con rol `administrador`. |
 | `src/routes/*Routes.js` | Rutas por módulo: `auth`, `usuario`, `alerta`, `bitacora` y `configuracion`. |
 | `src/controllers/*Controller.js` | Controladores por módulo (`auth`, `usuario`, `alerta`, `bitacora` y `configuracion`). |
 | `src/services/*Service.js` | Servicios con la lógica de negocio de `auth`, `usuario`, `alerta` y `bitacora`. |
@@ -79,7 +79,7 @@ La API usa una **arquitectura en capas (layered architecture)**, que mantiene el
 ### Flujo de una petición
 
 1. **Cliente (frontend):** envía una petición HTTP (GET, POST, PUT, DELETE).
-2. **`routes/`:** identifica el endpoint. Si la ruta es protegida, la petición pasa primero por `authMiddleware` (verificación del token) y por `roleMiddleware` (verificación del rol).
+2. **`routes/`:** identifica el endpoint. Si la ruta es protegida, la petición pasa primero por `verificarToken` (verificación del token) y, en las rutas de administración, por `requireAdmin` (verificación del rol).
 3. **`controllers/`:** recibe la petición, valida los datos de entrada y llama al servicio.
 4. **`services/`:** aplica las reglas de negocio.
 5. **`repositories/`:** consulta o modifica la base de datos.
@@ -87,13 +87,43 @@ La API usa una **arquitectura en capas (layered architecture)**, que mantiene el
 
 Esta separación impide que los controladores escriban consultas directamente a la base de datos y permite probar las reglas de negocio de los servicios de forma independiente.
 
-### Autenticación
+### Autenticación y roles
 
 El acceso se controla con tokens JWT, firmados con `JWT_SECRET` y con una duración definida por `JWT_EXPIRES_IN` (8 horas por defecto). Las contraseñas se almacenan como hash (bcrypt).
 
+1. El usuario inicia sesión con `POST /login` y recibe un token.
+2. En las peticiones a rutas protegidas, el token se envía en el encabezado `Authorization: Bearer <token>`.
+3. `verificarToken` valida el token. Si falta, tiene un formato inválido, no es válido o expiró, responde **401**.
+4. En las rutas de administración, `requireAdmin` exige el rol `administrador`. Si el token no lo indica, el rol se consulta en la base de datos. Si el usuario no es administrador, responde **403**, y si falla la consulta de permisos, responde **500**.
+
+### Endpoints
+
+Las rutas se registran en `src/routes/apiRoutes.js` y se montan bajo el prefijo `/api`. Una ruta inexistente bajo `/api` responde 404 con un mensaje en JSON.
+
+| Método | Ruta | Descripción | Acceso |
+| --- | --- | --- | --- |
+| GET | `/api` | Verifica que la API está operativa. | Público |
+| POST | `/api/login` | Inicia sesión y entrega el token. | Público |
+| GET | `/api/usuarios` | Lista los usuarios. | Administrador |
+| POST | `/api/usuarios` | Crea un usuario. | Autenticado |
+| GET | `/api/configuracion` | Obtiene la configuración del sistema. | Autenticado |
+| PUT | `/api/configuracion` | Actualiza la configuración. | Administrador |
+| PATCH | `/api/configuracion` | Actualiza parcialmente la configuración. | Administrador |
+| GET | `/api/alertas` | Lista las alertas. | Autenticado |
+| GET | `/api/alertas/id` | Obtiene una alerta por su identificador. | Autenticado |
+| GET | `/api/alertas/clasificar` | Clasifica una alerta. | Autenticado |
+| GET | `/api/bitacora` | Lista los registros de la bitácora. | Autenticado |
+| GET | `/api/bitacora/id` | Obtiene un registro de la bitácora por su identificador. | Autenticado |
+
+"Autenticado" indica que se requiere un token válido; "Administrador" requiere además el rol `administrador`.
+
 ## Servir el frontend compilado
 
-`GET /` entrega el `index.html` del frontend compilado y el servidor publica los archivos estáticos de esa compilación (JavaScript, CSS, imágenes y fuentes) bajo el prefijo `/resources`.
+El backend entrega el frontend compilado (SPA de React). Las peticiones se resuelven en este orden:
+
+1. **`/api/*`:** rutas de la API. Una ruta inexistente responde 404 en JSON.
+2. **Archivos estáticos** de la compilación (JavaScript, CSS, imágenes y fuentes), publicados bajo `/resources` y también desde la raíz.
+3. **Cualquier otra ruta GET:** responde con el `index.html` del frontend, lo que permite entrar directamente a una ruta interna de React Router.
 
 Por defecto, el backend busca la compilación en `../PsicoCam-web/dist`, relativo a la carpeta donde está `index.js`. No depende del directorio desde el cual se ejecute Node.js.
 
@@ -130,7 +160,7 @@ Después de modificar el frontend hay que volver a compilarlo; el backend sirve 
 
 ### Recursos estáticos en `/resources`
 
-`/resources` es un prefijo de URL que apunta a la carpeta indicada por `FRONTEND_DIST`; no es necesario crear una carpeta con ese nombre. La ruta `/` sigue entregando el HTML principal.
+`/resources` es un prefijo de URL que apunta a la carpeta indicada por `FRONTEND_DIST`; no es necesario crear una carpeta con ese nombre.
 
 | URL | Contenido |
 | --- | --- |
@@ -141,10 +171,9 @@ Después de modificar el frontend hay que volver a compilarlo; el backend sirve 
 
 Los nombres de los archivos de `assets` los genera Vite y cambian en cada compilación.
 
-### Respuestas de error
+### Frontend no disponible
 
-- Si falta `index.html`, `/` responde HTTP 503 con un mensaje que indica compilar el frontend o configurar `FRONTEND_DIST`.
-- Un recurso inexistente responde 404. Las rutas desconocidas también responden 404: no hay un fallback para la navegación directa a rutas internas de React Router.
+Si falta `index.html`, el servidor responde HTTP 503 con un mensaje que indica compilar el frontend o configurar `FRONTEND_DIST`.
 
 ## Instrucciones de ejecución
 
@@ -170,6 +199,11 @@ cp .env.example .env
 | `SQLITE_DB_PATH` | Ruta del archivo de la base de datos SQLite. | `psicocam.sqlite` en la raíz del proyecto |
 | `JWT_SECRET` | Secreto con el que se firman los tokens. En producción se debe definir uno propio. | Valor de desarrollo local |
 | `JWT_EXPIRES_IN` | Duración de los tokens. | `8h` |
+| `USE_IN_MEMORY_DATA` | Si es `true`, no se conecta a MongoDB y usa datos en memoria (solo para desarrollo local). | `false` |
+| `SEED_DEV_ADMIN` | Si es `true`, crea un administrador de desarrollo al iniciar (si no existe). Solo para desarrollo local. | `false` |
+| `DEV_ADMIN_EMAIL` | Correo del administrador de desarrollo. | `admin@psicocam.cl` |
+| `DEV_ADMIN_NAME` | Nombre del administrador de desarrollo. | `Administrador PsicoCam` |
+| `DEV_ADMIN_PASSWORD` | Contraseña del administrador de desarrollo. Se debe definir una propia. | Valor de desarrollo local |
 
 ### Instalación
 
@@ -195,7 +229,7 @@ cp .env.example .env
 npm start
 ```
 
-El servidor queda disponible en `http://localhost:3000` (o en el puerto definido en `PORT`).
+Al iniciar, el servidor se conecta a MongoDB; si la conexión falla, no se levanta. Queda disponible en `http://localhost:3000` (o en el puerto definido en `PORT`): el frontend en `/` y la API bajo `/api`.
 
 ## Librerías y versiones utilizadas
 
