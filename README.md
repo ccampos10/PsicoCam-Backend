@@ -1,104 +1,211 @@
-## PsicoCam - BackEnd
+# PsicoCam - Backend
 
-API REST desarrollada en Node.js para el proyecto **PsicoCam: Sistema de Monitoreo y Alerta Temprana para Boxes Clínicos.**
+## Descripción general
 
-## Estructura del proyecto
+API REST desarrollada en Node.js (Express) para el proyecto **PsicoCam: Sistema de Monitoreo y Alerta Temprana para Boxes Clínicos**.
 
-```text
-Backend/
-├── src/
-│   ├── config/
-│   ├── controllers/
-│   ├── repositories/
-│   ├── routes/
-│   └── services/
-├── .gitignore
-├── index.js
-├── package.json
-└── package-lock.json
+Este repositorio contiene el componente de **backend**. Su función es:
+
+1. Exponer la API que consume el frontend (repositorio `PsicoCam-web`).
+2. Gestionar la autenticación de los usuarios y el acceso según su rol.
+3. Consultar y registrar las alertas generadas por el sistema de detección, la bitácora y la configuración del sistema.
+4. Servir el frontend compilado.
+
+El proyecto completo se divide en tres repositorios: frontend (web), backend (este) y detección.
+
+## Estructura de carpetas
+
+```
+PsicoCam-Backend/
+└── src/
+    ├── config/
+    ├── controllers/
+    ├── repositories/
+    ├── routes/
+    ├── services/
+    └── utils/
 ```
 
-## Descripción de las carpetas
+## Descripción de carpetas y archivos
 
-- **config/**: archivos de configuración global de la aplicación. Aquí se gestionan las variables de entorno, las conexiones a bases de datos y la integración con servicios externos.
-- **controllers/**: controladores encargados de recibir las peticiones HTTP (requests), validarlas, delegar la lógica a los servicios y devolver las respuestas HTTP (responses) adecuadas al cliente (ej. códigos de estado 200, 400, 500).
-- **repositories/**: capa de acceso a datos (Data Access Layer). Contiene la lógica para interactuar directamente con la base de datos (consultas SQL, uso de ORMs/ODMs). Su objetivo es aislar las operaciones de base de datos del resto de la aplicación.
-- **routes/**: definición de los *endpoints* de la API. Aquí se configuran las rutas (URLs) y los verbos HTTP (GET, POST, PUT, DELETE), y se vinculan directamente con sus respectivos controladores y *middlewares* (como validación de tokens).
-- **services/**: capa que contiene toda la **lógica de negocio** de la aplicación. Los servicios son llamados por los controladores, procesan la información, aplican las reglas de negocio y, de ser necesario, se comunican con los repositorios para obtener o guardar datos.
+### Carpetas
 
-## Archivos principales
+| Carpeta | Funcionalidad |
+| --- | --- |
+| `src/config/` | Configuración global de la aplicación: conexiones a las bases de datos y parámetros de autenticación (JWT). |
+| `src/routes/` | Definición de los endpoints de la API (URLs y verbos HTTP). Vincula cada ruta con su controlador y con los middlewares de autenticación y de rol. |
+| `src/controllers/` | Reciben las peticiones HTTP, las validan, delegan la lógica a los servicios y devuelven la respuesta con el código de estado correspondiente. |
+| `src/services/` | Lógica de negocio. Son llamados por los controladores y se comunican con los repositorios para obtener o guardar datos. |
+| `src/repositories/` | Capa de acceso a datos. Contiene las operaciones directas sobre las bases de datos, aislándolas del resto de la aplicación. |
+| `src/utils/` | Utilidades compartidas por distintas capas. |
 
-- **index.js**: punto de entrada principal de la aplicación. Se encarga de inicializar el servidor (por ejemplo, con Express), cargar los *middlewares* globales, montar las rutas y levantar el puerto de escucha.
-- **package.json**: archivo principal de configuración del proyecto en Node.js. Contiene los metadatos del proyecto, los scripts de ejecución y las dependencias (librerías) instaladas.
-- **package-lock.json**: archivo generado automáticamente que bloquea las versiones exactas de las dependencias instaladas, garantizando instalaciones idénticas en distintos entornos.
-- **.gitignore**: especifica qué archivos o carpetas (como `node_modules` o archivos `.env`) deben ser ignorados por el sistema de control de versiones Git.
+### Archivos principales
 
-## Ejecución del proyecto
+| Archivo | Descripción |
+| --- | --- |
+| `index.js` | Punto de entrada. Carga las variables de entorno, inicializa el servidor Express, entrega el frontend compilado y levanta el puerto de escucha. |
+| `package.json` | Metadatos del proyecto, scripts de ejecución, versión requerida de Node.js y dependencias. |
+| `package-lock.json` | Versiones exactas de las dependencias instaladas, para que las instalaciones sean idénticas en distintos entornos. |
+| `.env.example` | Plantilla de las variables de entorno. |
+| `.env` | Variables de entorno propias de cada instalación (conexiones y secretos). Se crea a partir de `.env.example` y no se incluye en el repositorio. |
+| `.nvmrc` | Versión de Node.js con la que se desarrolla el proyecto. |
+| `.gitignore` | Archivos y carpetas que Git ignora (`node_modules`, `.env`, etc.). |
+| `src/config/jwtConfig.js` | Secreto y duración de los tokens JWT. |
+| `src/config/mongoConfig.js` | Conexión a MongoDB. |
+| `src/config/sqliteConfig.js` | Conexión a la base de datos SQLite. |
+| `src/routes/apiRoutes.js` | Agrupa las rutas de la API. |
+| `src/routes/authMiddleware.js` | Middleware que verifica el token del usuario autenticado. |
+| `src/routes/roleMiddleware.js` | Middleware que restringe el acceso según el rol del usuario. |
+| `src/routes/*Routes.js` | Rutas por módulo: `auth`, `usuario`, `alerta`, `bitacora` y `configuracion`. |
+| `src/controllers/*Controller.js` | Controladores por módulo (`auth`, `usuario`, `alerta`, `bitacora` y `configuracion`). |
+| `src/services/*Service.js` | Servicios con la lógica de negocio de `auth`, `usuario`, `alerta` y `bitacora`. |
+| `src/repositories/mongoRepository.js` | Acceso a los datos almacenados en MongoDB. |
+| `src/repositories/usuarioRepository.js` | Acceso a los datos de los usuarios. |
+| `src/utils/respuestas.js` | Funciones auxiliares para construir las respuestas de la API. |
 
-Instalar las dependencias necesarias:
+## Arquitectura
 
-```bash
-npm install
-```
+### Arquitectura en capas
 
-Iniciar el servidor:
+La API usa una **arquitectura en capas (layered architecture)**, que mantiene el código desacoplado y fácil de mantener: cada capa tiene una responsabilidad y solo se comunica con la capa contigua.
 
-```bash
-npm start
-```
+**Bases de datos:** el backend trabaja con dos bases de datos.
 
-O para iniciar en modo producción:
+| Base de datos | Uso |
+| --- | --- |
+| MongoDB | Alertas, bitácora y configuración del sistema (horario de operación y contacto de respaldo). |
+| SQLite | Usuarios del sistema (correo, nombre, hash de la contraseña, rol y estado). |
 
-```bash
-npm start
-```
+### Flujo de una petición
 
-La API estará disponible en la dirección local y puerto indicados en la terminal (`http://localhost:3000`).
+1. **Cliente (frontend):** envía una petición HTTP (GET, POST, PUT, DELETE).
+2. **`routes/`:** identifica el endpoint. Si la ruta es protegida, la petición pasa primero por `authMiddleware` (verificación del token) y por `roleMiddleware` (verificación del rol).
+3. **`controllers/`:** recibe la petición, valida los datos de entrada y llama al servicio.
+4. **`services/`:** aplica las reglas de negocio.
+5. **`repositories/`:** consulta o modifica la base de datos.
+6. **Respuesta:** el resultado vuelve por el mismo camino (repositorio, servicio, controlador) y el controlador responde al cliente con el código de estado correspondiente (por ejemplo, 200, 400 o 500).
 
-### Arquitectura y Flujo de Peticiones
+Esta separación impide que los controladores escriban consultas directamente a la base de datos y permite probar las reglas de negocio de los servicios de forma independiente.
 
-La API está diseñada utilizando una **Arquitectura en Capas (Layered Architecture)** para mantener el código desacoplado y fácil de mantener. El ciclo de vida de una petición HTTP sigue este flujo:
+### Autenticación
 
-```text
-Cliente (Frontend) 
-  └── 1. Petición HTTP (GET, POST...)
-       └── routes/ (Define el endpoint y pasa al controlador)
-            └── controllers/ (Recibe req/res, llama al servicio)
-                 └── services/ (Aplica reglas de negocio)
-                      └── repositories/ (Accede a los datos)
-                           └── Base de Datos
-```
-
-Esta separación de responsabilidades asegura que los controladores no escriban consultas a la base de datos directamente, y que las reglas de negocio en los servicios puedan ser testeadas de manera independiente.
+El acceso se controla con tokens JWT, firmados con `JWT_SECRET` y con una duración definida por `JWT_EXPIRES_IN` (8 horas por defecto). Las contraseñas se almacenan como hash (bcrypt).
 
 ## Servir el frontend compilado
 
-`GET /` entrega el archivo `index.html` del frontend compilado. El servidor también publica los archivos estáticos de esa compilación (JavaScript, CSS, imágenes y fuentes).
+`GET /` entrega el `index.html` del frontend compilado y el servidor publica los archivos estáticos de esa compilación (JavaScript, CSS, imágenes y fuentes) bajo el prefijo `/resources`.
 
-Por defecto, busca `../PsicoCam-web/dist` desde la carpeta donde se encuentra `index.js`. No depende del directorio desde el que se ejecute Node.js.
+Por defecto, el backend busca la compilación en `../PsicoCam-web/dist`, relativo a la carpeta donde está `index.js`. No depende del directorio desde el cual se ejecute Node.js.
 
-1. En la carpeta de PsicoCam-web, instala las dependencias con `npm install` y compila con `npm run build`. Vite genera `dist`; no se debe servir el `index.html` del código fuente.
-2. En la carpeta de PsicoCam-Backend, ejecuta `npm install` y `npm start`.
-3. Abre `http://localhost:3000/`. Si configuras `PORT`, utiliza ese puerto.
+### Pasos
 
-Si la compilación está en otra ubicación, configura `FRONTEND_DIST` antes de iniciar. Ejemplo en PowerShell:
+1. En el repositorio `PsicoCam-web`, instalar las dependencias y compilar:
 
+   ```bash
+   npm install
+   npm run build
+   ```
+
+   Vite genera la carpeta `dist`. No se debe servir el `index.html` del código fuente. La configuración de `PsicoCam-web` usa `base: /resources/` al compilar, de modo que el HTML y los recursos apunten al prefijo correcto (en desarrollo se mantiene `/`).
+
+2. En este repositorio, instalar las dependencias e iniciar el servidor:
+
+   ```bash
+   npm install
+   npm start
+   ```
+
+3. Abrir `http://localhost:3000/` (o el puerto definido en `PORT`).
+
+### Otra ubicación de la compilación
+
+Si la compilación está en otra carpeta, se indica con la variable `FRONTEND_DIST`, en el archivo `.env` o antes de iniciar. Acepta rutas absolutas o relativas a la carpeta de `index.js`. Ejemplo en PowerShell:
+
+```powershell
 $env:FRONTEND_DIST = 'C:\ruta\al\frontend\dist'
 npm start
+```
 
-También se aceptan rutas relativas a la carpeta de `index.js`. Al desplegar, copia la compilación y configura su ubicación. Después de modificar el frontend, vuelve a compilarlo.
+Después de modificar el frontend hay que volver a compilarlo; el backend sirve lo que existe en esa carpeta.
 
-Si falta `index.html`, `/` responde con HTTP 503 y un mensaje indicando que se debe compilar o configurar la ruta. Las rutas desconocidas conservan la respuesta 404; esta tarea no incorpora el fallback de navegación directa de React Router.
+### Recursos estáticos en `/resources`
 
-## Recursos estáticos en /resources
+`/resources` es un prefijo de URL que apunta a la carpeta indicada por `FRONTEND_DIST`; no es necesario crear una carpeta con ese nombre. La ruta `/` sigue entregando el HTML principal.
 
-El middleware express.static publica la carpeta de compilación exclusivamente bajo /resources. La ruta / sigue entregando el HTML principal.
+| URL | Contenido |
+| --- | --- |
+| `/resources/assets/archivo.js` | JavaScript compilado. |
+| `/resources/assets/archivo.css` | Estilos compilados. |
+| `/resources/assets/imagen.png` | Imágenes importadas por el frontend. |
+| `/resources/favicon.svg` | Archivos públicos del frontend. |
 
-- /resources/assets/archivo.js: JavaScript compilado.
-- /resources/assets/archivo.css: estilos compilados.
-- /resources/assets/imagen.png: imágenes importadas por el frontend.
-- /resources/favicon.svg: archivo público del frontend.
+Los nombres de los archivos de `assets` los genera Vite y cambian en cada compilación.
 
-Los nombres reales de los archivos de assets los genera Vite y pueden cambiar en cada compilación. La configuración de PsicoCam-web usa base: /resources/ al compilar para que el HTML y los recursos apunten al prefijo correcto. En desarrollo mantiene /.
+### Respuestas de error
 
-Tras este cambio, se tiene que ejecutar `npm run build` en PsicoCam-web y reiniciar el backend con `npm start`. Los recursos ya no se sirven desde `/assets` ni desde `/favicon.svg`. Un recurso inexistente devuelve 404. No es necesario crear una carpeta física llamada resources: es un prefijo de URL que apunta a la carpeta indicada por FRONTEND_DIST.
+- Si falta `index.html`, `/` responde HTTP 503 con un mensaje que indica compilar el frontend o configurar `FRONTEND_DIST`.
+- Un recurso inexistente responde 404. Las rutas desconocidas también responden 404: no hay un fallback para la navegación directa a rutas internas de React Router.
+
+## Instrucciones de ejecución
+
+### Requisitos previos
+
+- Node.js 22 o superior (ver `.nvmrc`) y npm
+- MongoDB accesible desde el equipo
+- Frontend compilado (ver la sección anterior)
+
+### Variables de entorno
+
+Se definen en un archivo `.env` en la raíz del proyecto. Se puede partir copiando la plantilla:
+
+```bash
+cp .env.example .env
+```
+
+| Variable | Descripción | Valor por defecto |
+| --- | --- | --- |
+| `PORT` | Puerto de escucha del servidor. | `3000` |
+| `FRONTEND_DIST` | Carpeta con el frontend compilado (absoluta o relativa a la carpeta de `index.js`). | `../PsicoCam-web/dist` |
+| `MONGO_URI` | URI de conexión a MongoDB, incluyendo la base de datos. | `mongodb://127.0.0.1:27017/psicocam` |
+| `SQLITE_DB_PATH` | Ruta del archivo de la base de datos SQLite. | `psicocam.sqlite` en la raíz del proyecto |
+| `JWT_SECRET` | Secreto con el que se firman los tokens. En producción se debe definir uno propio. | Valor de desarrollo local |
+| `JWT_EXPIRES_IN` | Duración de los tokens. | `8h` |
+
+### Instalación
+
+1. Clonar el repositorio y cambiarse a la rama de desarrollo:
+
+   ```bash
+   git clone https://github.com/ccampos10/PsicoCam-Backend.git
+   cd PsicoCam-Backend
+   git checkout Dev
+   ```
+
+2. Instalar las dependencias:
+
+   ```bash
+   npm install
+   ```
+
+3. Crear el archivo `.env` a partir de `.env.example` y completar las variables.
+
+### Ejecución
+
+```bash
+npm start
+```
+
+El servidor queda disponible en `http://localhost:3000` (o en el puerto definido en `PORT`).
+
+## Librerías y versiones utilizadas
+
+| Dependencia | Versión | Uso |
+| --- | --- | --- |
+| express | ^5.2.1 | Framework web y servidor HTTP. |
+| mongoose | ^9.10.4 | Acceso a MongoDB. |
+| sqlite3 | ^6.0.1 | Acceso a la base de datos SQLite. |
+| jsonwebtoken | ^9.0.3 | Generación y verificación de tokens JWT. |
+| bcrypt | ^6.0.0 | Hash de contraseñas. |
+| dotenv | ^18.0.5 | Carga de las variables de entorno desde `.env`. |
+
+**Software requerido:** Node.js >= 22, npm y MongoDB.
