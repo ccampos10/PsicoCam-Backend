@@ -34,77 +34,134 @@ Backend/
 - **.gitignore**: especifica qué archivos o carpetas (como `node_modules` o archivos `.env`) deben ser ignorados por el sistema de control de versiones Git.
 
 ## Bases de datos
-El backend de PsicoCam utiliza dos sistemas de bases de datos: SQLite para la gestión de usuarios y MongoDB para almacenar alertas, registros de bitácora y configuraciones relacionadas con la operación del sistema.
- 
-  ## SQLite
-  SQLite se utiliza para almacenar las cuentas de usuario del sistema. La conexión y la creación de la tabla se gestionan desde src/config/sqliteConfig.js.
 
-  Configuracion:
-  - Archivo de configuración: src/config/sqliteConfig.js.
-  - Repositorio de acceso: src/repositories/usuarioRepository.js.
-  - Archivo predeterminado: psicocam.sqlite, ubicado en la raíz del backend.
-  - Variable de entorno: SQLITE_DB_PATH, permite especificar una ruta alternativa para el archivo de la base de datos.
-  - Tabla: Usuario.
-  - Creación: la tabla se crea automáticamente si no existe, mediante CREATE TABLE IF NOT EXISTS.
+El backend de PsicoCam utiliza dos sistemas de bases de datos: SQLite para la gestión de usuarios y autenticación, y MongoDB para almacenar alertas clínicas, registros de bitácora y parámetros de configuración operativa del sistema.
 
-  ## Estructura de la tabla de usuario 
-  Columna              tipo             restricciones y descripcion 
- -  id                integer               clave primaria
- -  correo            varchar(50)            obligatorio y unico
- - nombre             varchar(50)            obligatorio
- - password_hash      varchar(255)           obligatorio: almacena el hash de la contrasena 
- - rol                varchar(25)            obligatorio: admite supervisor o administrador
- - esta_activo        boolean                obligatorio: valor predeterminado
+---
 
- El acceso a esta tabla se realiza mediante src/repositories/usuarioRepository.js. Este repositorio ejecuta consultas SQL para registrar usuarios, consultar sus datos y verificar su estado de actividad y sus credenciales.
+### SQLite
 
-  ## Mongodb
-  MongoDB se utiliza para almacenar las alertas, la bitácora del sistema y determinados datos de configuración. La conexión se define en src/config/mongoConfig.js mediante Mongoose.
+SQLite se utiliza para gestionar las cuentas y credenciales de los usuarios del sistema.
 
-  Configuracion:
-  - Archivo de configuración de conexión: src/config/mongoConfig.js.
-  - Repositorio de acceso: src/repositories/mongoRepository.js.
-  - URI predeterminada: mongodb://127.0.0.1:27017/psicocam.
-  - Puerto predeterminado: 27017.
-  - Base de datos predeterminada: psicocam.
-  - Variable de entorno: MONGO_URI, permite especificar la URI de conexión.
-  - Versión del servidor MongoDB: 
+- **Archivo de configuración:** `src/config/sqliteConfig.js`
+- **Repositorio de acceso:** `src/repositories/usuarioRepository.js`
+- **Archivo predeterminado:** `psicocam.sqlite` (ubicado en la raíz del backend)
+- **Variable de entorno:** `SQLITE_DB_PATH` (permite especificar una ruta alternativa)
+- **Inicialización:** La tabla se genera automáticamente si no existe mediante la instrucción `CREATE TABLE IF NOT EXISTS`.
 
-  ## Colecciones y modelos
-  Coleccion          modelo           proposito  
- - alertas          Alertas          Almacena alertas generadas por el sistema, su clasificación, urgencia, fecha y hora, correo de destino y conversaciones asociadas.
- - bitacora         Bitacora         Registra fecha y hora, usuario, clasificación, acción, detalle y una referencia opcional a una alerta.
- - hora_operacion   HoraOperacion    Almacena las horas de inicio y término de operación.
- - contacto_respaldo  ContactoRespaldo  Almacena el correo del contacto de respaldo.
+#### Estructura de la tabla `Usuario`
 
- Los esquemas y modelos se definen en src/repositories/mongoRepository.js. Los campos obligatorios, tipos y valores permitidos se establecen mediante los esquemas de Mongoose. Los modelos utilizan los nombres de colección indicados en la tabla y deshabilitan el campo de versión de Mongoose.
+| Columna | Tipo | Restricciones / Descripción |
+| :--- | :--- | :--- |
+| `id` | `INTEGER` | Clave primaria autoincremental (`PRIMARY KEY AUTOINCREMENT`) |
+| `correo` | `VARCHAR(50)` | Obligatorio y único (`NOT NULL UNIQUE`) |
+| `nombre` | `VARCHAR(50)` | Obligatorio (`NOT NULL`) |
+| `password_hash` | `VARCHAR(255)` | Obligatorio: almacena el hash de la contraseña |
+| `rol` | `VARCHAR(25)` | Obligatorio: valores admitidos `supervisor` o `administrador` |
+| `esta_activo` | `BOOLEAN` | Obligatorio: estado del usuario (`DEFAULT 1`) |
 
-  ## Configuracion del entorno 
-  Para configurar las conexiones, se puede crear un archivo .env en la raíz del backend tomando como referencia .env.example.
-  
-  Las variables relacionadas con las bases de datos son:
-  - SQLITE_DB_PATH: ruta opcional del archivo SQLite. Si no se define, se utiliza psicocam.sqlite en la raíz del backend.
-  - MONGO_URI: URI de conexión a MongoDB. Si no se define, se utiliza mongodb://127.0.0.1:27017/psicocam.
-  - MONGO_DB_NAME: aparece en el archivo de ejemplo, pero la configuración de conexión revisada no la utiliza directamente.
+---
 
-  SQLite crea la tabla Usuario al inicializar su módulo de configuración. MongoDB requiere que el servidor esté disponible para establecer la conexión.
+### MongoDB
 
-  * Nota: la función conectarMongoDB() está definida en src/config/mongoConfig.js. Antes de afirmar que la conexión se inicia automáticamente al arrancar el backend, debe verificarse dónde se invoca esta función.
+MongoDB almacena las alertas detectadas, los registros de auditoría/bitácora y las configuraciones de operación. La conexión y el modelado se implementan mediante Mongoose.
 
-## Flujo de acceso a los datos
-- Usuarios y autenticación: los servicios de usuario y autenticación utilizan usuarioRepository.js, que consulta la tabla Usuario en SQLite.
-- Alertas: alertaService.js utiliza mongoRepository.js para consultar y clasificar alertas.
-- Bitácora: bitacoraService.js utiliza el repositorio de MongoDB para gestionar los registros de actividad.
-- Configuración: configuracionController.js utiliza el repositorio de MongoDB para gestionar los horarios de operación y los contactos de respaldo.
+- **Archivo de configuración:** `src/config/mongoConfig.js`
+- **Repositorio de acceso:** `src/repositories/mongoRepository.js`
+- **URI predeterminada:** `mongodb://127.0.0.1:27017/psicocam`
+- **Puerto predeterminado:** `27017`
+- **Base de datos predeterminada:** `psicocam`
+- **Variable de entorno:** `MONGO_URI`
+- **Versión del servidor MongoDB:** `MongoDB 9.0.2 Community Server`
 
-La separación entre repositorios permite que cada módulo acceda a su fuente de datos correspondiente.
+#### Colecciones y Modelos
 
+| Colección | Modelo (Mongoose) | Propósito |
+| :--- | :--- | :--- |
+| `alertas` | `Alertas` | Registra alertas generadas por inferencia, nivel de urgencia, clasificación y detalle conversacional. |
+| `bitacora` | `Bitacora` | Almacena eventos de auditoría del sistema (acciones de usuarios, nivel de severidad y trazabilidad). |
+| `hora_operacion` | `HoraOperacion` | Guarda el rango horario permitido para la operación del sistema. |
+| `contacto_respaldo` | `ContactoRespaldo` | Almacena el correo institucional de respaldo para contingencias. |
 
-## Inicializacion y flujo de datos
-- SQLite: el módulo src/config/sqliteConfig.js abre la base de datos y crea la tabla Usuario si no existe. El repositorio src/repositories/usuarioRepository.js ejecuta las consultas SQL utilizadas por los servicios relacionados con usuarios y autenticación.
+---
 
-- MongoDB: src/config/mongoConfig.js define la conexión mediante conectarMongoDB(). El repositorio src/repositories/mongoRepository.js contiene los modelos y las operaciones de acceso a las colecciones. Los servicios de alertas y bitácora, así como el controlador de configuración, utilizan estas operaciones.
+### Estructura de Esquemas de Mongoose (`src/repositories/mongoRepository.js`)
 
+#### 1. Colección `alertas` (Modelo: `Alertas`)
+
+Utiliza `versionKey: false` para deshabilitar el campo `__v`.
+
+| Campo | Tipo Mongoose | Requerido | Restricciones / Descripción |
+| :--- | :--- | :---: | :--- |
+| `numero_BOX` | `Number` | Sí | Número de box clínico donde se detectó el evento (valida entero). |
+| `tipo_alerta` | `String` | Sí | Valores permitidos: `'RS'` (Riesgo Suicida), `'VD'` (Vulneración de Derechos). |
+| `nivel_urgencia` | `String` | Sí | Prioridad asignada. Valores permitidos: `'Rojo'`, `'Amarillo'`, `'verde'`, `'Verde'`. |
+| `fecha_hora_gen` | `String` | Sí | Marca de tiempo en formato texto que indica cuándo se generó la alerta. |
+| `clasificacion` | `String` | No | Clasificación del supervisor. Valores: `'Positiva'`, `'negativa'`, `'Negativa'`, `''` (por defecto: `''`). |
+| `correo_destino` | `String` | Sí | Dirección de correo del supervisor o destinatario de la notificación. |
+| `fecha_hora_clas` | `String` | No | Marca de tiempo en formato texto cuando fue clasificada (por defecto: `''`). |
+| `conversacion` | `[ConversacionSchema]` | No | Arreglo de fragmentos de diálogo asociados (por defecto: `[]`). Ver detalle abajo. |
+
+##### Subesquema embebido: `ConversacionSchema` (sin `_id`)
+
+| Campo | Tipo Mongoose | Requerido | Descripción |
+| :--- | :--- | :---: | :--- |
+| `persona` | `String` | Sí | Identificador del hablante (ej. psicólogo, paciente). |
+| `frase` | `String` | Sí | Texto transcrito del fragmento conversacional. |
+| `detectado` | `Boolean` | Sí | Indica si la frase fue la que detonó el riesgo o criterio de alerta. |
+
+---
+
+#### 2. Colección `bitacora` (Modelo: `Bitacora`)
+
+Utiliza `versionKey: false` para deshabilitar el campo `__v`.
+
+| Campo | Tipo Mongoose | Requerido | Restricciones / Descripción |
+| :--- | :--- | :---: | :--- |
+| `fecha_hora` | `String` | Sí | Marca temporal del registro del evento. |
+| `usuario` | `String` | Sí | Identificador o correo del usuario que ejecuta la acción. |
+| `clasificacion` | `String` | Sí | Severidad del evento. Valores: `'Información'`, `'Informacion'`, `'advertencia'`, `'Advertencia'`, `'grave'`, `'Grave'`. |
+| `accion` | `String` | Sí | Acción ejecutada en el sistema. |
+| `detalle` | `String` | Sí | Descripción o contexto detallado del evento. |
+| `alerta` | `Schema.Types.ObjectId` | No | Referencia opcional al documento de la colección `alertas` (`ref: 'Alertas'`, por defecto: `null`). |
+
+---
+
+#### 3. Colección `hora_operacion` (Modelo: `HoraOperacion`)
+
+Utiliza `versionKey: false` para deshabilitar el campo `__v`.
+
+| Campo | Tipo Mongoose | Requerido | Restricciones / Descripción |
+| :--- | :--- | :---: | :--- |
+| `hora_inicio` | `String` | Sí | Hora de inicio de operación (formato texto `HH:mm`). |
+| `hora_termino` | `String` | Sí | Hora de término de operación (formato texto `HH:mm`). |
+
+---
+
+#### 4. Colección `contacto_respaldo` (Modelo: `ContactoRespaldo`)
+
+Utiliza `versionKey: false` para deshabilitar el campo `__v`.
+
+| Campo | Tipo Mongoose | Requerido | Restricciones / Descripción |
+| :--- | :--- | :---: | :--- |
+| `correo` | `String` | Sí | Correo electrónico de contacto de respaldo del sistema. |
+
+---
+
+### Configuración del Entorno
+
+Las variables de entorno asociadas a las bases de datos deben definirse en el archivo `.env` tomando como base `.env.example`:
+
+- `SQLITE_DB_PATH`: Ruta opcional al archivo SQLite (por defecto: `psicocam.sqlite` en la raíz).
+- `MONGO_URI`: URI de conexión a la instancia de MongoDB (por defecto: `mongodb://127.0.0.1:27017/psicocam`).
+
+---
+
+### Flujo de Acceso a los Datos
+
+- **Usuarios y autenticación:** `usuarioRepository.js` gestiona las consultas SQL contra SQLite para creación, lectura y validación de usuarios y contraseñas.
+- **Alertas y Bitácora:** `alertaService.js` y `bitacoraService.js` interactúan a través de `mongoRepository.js` con las colecciones `alertas` y `bitacora`.
+- **Configuración operativa:** `configuracionController.js` utiliza los métodos `obtenerHoraOperacion`, `actualizarHoraOperacion`, `obtenerContactoRespaldo` y `actualizarContactoRespaldo` provistos por `mongoRepository.js`.
 ## Ejecución del proyecto
 
 Instalar las dependencias necesarias:
