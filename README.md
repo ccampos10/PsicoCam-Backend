@@ -33,6 +33,135 @@ Backend/
 - **package-lock.json**: archivo generado automáticamente que bloquea las versiones exactas de las dependencias instaladas, garantizando instalaciones idénticas en distintos entornos.
 - **.gitignore**: especifica qué archivos o carpetas (como `node_modules` o archivos `.env`) deben ser ignorados por el sistema de control de versiones Git.
 
+## Bases de datos
+
+El backend de PsicoCam utiliza dos sistemas de bases de datos: SQLite para la gestión de usuarios y autenticación, y MongoDB para almacenar alertas clínicas, registros de bitácora y parámetros de configuración operativa del sistema.
+
+---
+
+### SQLite
+
+SQLite se utiliza para gestionar las cuentas y credenciales de los usuarios del sistema.
+
+- **Archivo de configuración:** `src/config/sqliteConfig.js`
+- **Repositorio de acceso:** `src/repositories/usuarioRepository.js`
+- **Archivo predeterminado:** `psicocam.sqlite` (ubicado en la raíz del backend)
+- **Variable de entorno:** `SQLITE_DB_PATH` (permite especificar una ruta alternativa)
+- **Inicialización:** La tabla se genera automáticamente si no existe mediante la instrucción `CREATE TABLE IF NOT EXISTS`.
+
+#### Estructura de la tabla `Usuario`
+
+| Columna | Tipo | Restricciones / Descripción |
+| :--- | :--- | :--- |
+| `id` | `INTEGER` | Clave primaria autoincremental (`PRIMARY KEY AUTOINCREMENT`) |
+| `correo` | `VARCHAR(50)` | Obligatorio y único (`NOT NULL UNIQUE`) |
+| `nombre` | `VARCHAR(50)` | Obligatorio (`NOT NULL`) |
+| `password_hash` | `VARCHAR(255)` | Obligatorio: almacena el hash de la contraseña |
+| `rol` | `VARCHAR(25)` | Obligatorio: valores admitidos `supervisor` o `administrador` |
+| `esta_activo` | `BOOLEAN` | Obligatorio: estado del usuario (`DEFAULT 1`) |
+
+---
+
+### MongoDB
+
+MongoDB almacena las alertas detectadas, los registros de auditoría/bitácora y las configuraciones de operación. La conexión y el modelado se implementan mediante Mongoose.
+
+- **Archivo de configuración:** `src/config/mongoConfig.js`
+- **Repositorio de acceso:** `src/repositories/mongoRepository.js`
+- **URI predeterminada:** `mongodb://127.0.0.1:27017/psicocam`
+- **Puerto predeterminado:** `27017`
+- **Base de datos predeterminada:** `psicocam`
+- **Variable de entorno:** `MONGO_URI`
+- **Versión del servidor MongoDB:** `MongoDB 9.0.2 Community Server`
+
+#### Colecciones y Modelos
+
+| Colección | Modelo (Mongoose) | Propósito |
+| :--- | :--- | :--- |
+| `alertas` | `Alertas` | Registra alertas generadas por inferencia, nivel de urgencia, clasificación y detalle conversacional. |
+| `bitacora` | `Bitacora` | Almacena eventos de auditoría del sistema (acciones de usuarios, nivel de severidad y trazabilidad). |
+| `hora_operacion` | `HoraOperacion` | Guarda el rango horario permitido para la operación del sistema. |
+| `contacto_respaldo` | `ContactoRespaldo` | Almacena el correo institucional de respaldo para contingencias. |
+
+---
+
+### Estructura de Esquemas de Mongoose (`src/repositories/mongoRepository.js`)
+
+#### 1. Colección `alertas` (Modelo: `Alertas`)
+
+Utiliza `versionKey: false` para deshabilitar el campo `__v`.
+
+| Campo | Tipo Mongoose | Requerido | Restricciones / Descripción |
+| :--- | :--- | :---: | :--- |
+| `numero_BOX` | `Number` | Sí | Número de box clínico donde se detectó el evento (valida entero). |
+| `tipo_alerta` | `String` | Sí | Valores permitidos: `'RS'` (Riesgo Suicida), `'VD'` (Vulneración de Derechos). |
+| `nivel_urgencia` | `String` | Sí | Prioridad asignada. Valores permitidos: `'Rojo'`, `'Amarillo'`, `'verde'`, `'Verde'`. |
+| `fecha_hora_gen` | `String` | Sí | Marca de tiempo en formato texto que indica cuándo se generó la alerta. |
+| `clasificacion` | `String` | No | Clasificación del supervisor. Valores: `'Positiva'`, `'negativa'`, `'Negativa'`, `''` (por defecto: `''`). |
+| `correo_destino` | `String` | Sí | Dirección de correo del supervisor o destinatario de la notificación. |
+| `fecha_hora_clas` | `String` | No | Marca de tiempo en formato texto cuando fue clasificada (por defecto: `''`). |
+| `conversacion` | `[ConversacionSchema]` | No | Arreglo de fragmentos de diálogo asociados (por defecto: `[]`). Ver detalle abajo. |
+
+##### Subesquema embebido: `ConversacionSchema` (sin `_id`)
+
+| Campo | Tipo Mongoose | Requerido | Descripción |
+| :--- | :--- | :---: | :--- |
+| `persona` | `String` | Sí | Identificador del hablante (ej. psicólogo, paciente). |
+| `frase` | `String` | Sí | Texto transcrito del fragmento conversacional. |
+| `detectado` | `Boolean` | Sí | Indica si la frase fue la que detonó el riesgo o criterio de alerta. |
+
+---
+
+#### 2. Colección `bitacora` (Modelo: `Bitacora`)
+
+Utiliza `versionKey: false` para deshabilitar el campo `__v`.
+
+| Campo | Tipo Mongoose | Requerido | Restricciones / Descripción |
+| :--- | :--- | :---: | :--- |
+| `fecha_hora` | `String` | Sí | Marca temporal del registro del evento. |
+| `usuario` | `String` | Sí | Identificador o correo del usuario que ejecuta la acción. |
+| `clasificacion` | `String` | Sí | Severidad del evento. Valores: `'Información'`, `'Informacion'`, `'advertencia'`, `'Advertencia'`, `'grave'`, `'Grave'`. |
+| `accion` | `String` | Sí | Acción ejecutada en el sistema. |
+| `detalle` | `String` | Sí | Descripción o contexto detallado del evento. |
+| `alerta` | `Schema.Types.ObjectId` | No | Referencia opcional al documento de la colección `alertas` (`ref: 'Alertas'`, por defecto: `null`). |
+
+---
+
+#### 3. Colección `hora_operacion` (Modelo: `HoraOperacion`)
+
+Utiliza `versionKey: false` para deshabilitar el campo `__v`.
+
+| Campo | Tipo Mongoose | Requerido | Restricciones / Descripción |
+| :--- | :--- | :---: | :--- |
+| `hora_inicio` | `String` | Sí | Hora de inicio de operación (formato texto `HH:mm`). |
+| `hora_termino` | `String` | Sí | Hora de término de operación (formato texto `HH:mm`). |
+
+---
+
+#### 4. Colección `contacto_respaldo` (Modelo: `ContactoRespaldo`)
+
+Utiliza `versionKey: false` para deshabilitar el campo `__v`.
+
+| Campo | Tipo Mongoose | Requerido | Restricciones / Descripción |
+| :--- | :--- | :---: | :--- |
+| `correo` | `String` | Sí | Correo electrónico de contacto de respaldo del sistema. |
+
+---
+
+### Configuración del Entorno
+
+Las variables de entorno asociadas a las bases de datos deben definirse en el archivo `.env` tomando como base `.env.example`:
+
+- `SQLITE_DB_PATH`: Ruta opcional al archivo SQLite (por defecto: `psicocam.sqlite` en la raíz).
+- `MONGO_URI`: URI de conexión a la instancia de MongoDB (por defecto: `mongodb://127.0.0.1:27017/psicocam`).
+
+---
+
+### Flujo de Acceso a los Datos
+
+- **Usuarios y autenticación:** `usuarioRepository.js` gestiona las consultas SQL contra SQLite para creación, lectura y validación de usuarios y contraseñas.
+- **Alertas y Bitácora:** `alertaService.js` y `bitacoraService.js` interactúan a través de `mongoRepository.js` con las colecciones `alertas` y `bitacora`.
+- **Configuración operativa:** `configuracionController.js` utiliza los métodos `obtenerHoraOperacion`, `actualizarHoraOperacion`, `obtenerContactoRespaldo` y `actualizarContactoRespaldo` provistos por `mongoRepository.js`.
 ## Ejecución del proyecto
 
 Instalar las dependencias necesarias:
