@@ -1,7 +1,22 @@
-const mongoRepository = require("../repositories/mongoRepository");
+const mongoRepository = require("../repositories/repositorioDatos");
+
+const formatoFechaHora = new Intl.DateTimeFormat("es-CL", {
+  timeZone: "America/Santiago",
+  year: "numeric", month: "2-digit", day: "2-digit",
+  hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+});
 
 function formatearRegistro(registroMongo) {
-  const [fecha, hora] = registroMongo.fecha_hora.split("T");
+  const fechaHora = registroMongo.fecha_hora || "";
+  let [fecha, hora] = fechaHora.split("T");
+  if (/(?:Z|[+-]\d{2}:\d{2})$/i.test(fechaHora)) {
+    const instante = new Date(fechaHora);
+    if (!Number.isNaN(instante.getTime())) {
+      const partes = Object.fromEntries(formatoFechaHora.formatToParts(instante).map(({ type, value }) => [type, value]));
+      fecha = `${partes.year}-${partes.month}-${partes.day}`;
+      hora = `${partes.hour}:${partes.minute}`;
+    }
+  }
   return {
     id: registroMongo._id.toString(),
     fecha,

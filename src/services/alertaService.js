@@ -1,4 +1,4 @@
-const mongoRepository = require("../repositories/mongoRepository");
+const mongoRepository = require("../repositories/repositorioDatos");
 
 const MAPA_NIVEL = { Rojo: "Alto", Amarillo: "Medio", Verde: "Bajo", verde: "Bajo" };
 const MAPA_ESTADO = { Positiva: "correcta", Negativa: "falso positivo", negativa: "falso positivo" };
@@ -13,7 +13,9 @@ function formatearAlerta(alertaMongo) {
     nivel: MAPA_NIVEL[alertaMongo.nivel_urgencia] ?? alertaMongo.nivel_urgencia,
     fecha,
     hora: hora?.slice(0, 5),
+    fecha_generacion: alertaMongo.fecha_hora_gen,
     estado_evaluacion: alertaMongo.clasificacion ? MAPA_ESTADO[alertaMongo.clasificacion] : "neutro",
+    fecha_evaluacion: alertaMongo.fecha_hora_clas || null,
     supervisor: alertaMongo.correo_destino,
   };
 }

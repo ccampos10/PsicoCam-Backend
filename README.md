@@ -299,65 +299,11 @@ Después de modificar el frontend hay que volver a compilarlo; el backend sirve 
 | `/resources/assets/imagen.png` | Imágenes importadas por el frontend. |
 | `/resources/favicon.svg` | Archivos públicos del frontend. |
 
-Los nombres de los archivos de `assets` los genera Vite y cambian en cada compilación.
+## API temporal para integración del frontend
 
-### Frontend no disponible
+Mientras se incorpora la base de datos, el backend expone `/api/sesion`, `/api/bitacora`, `/api/alertas` y `/api/configuracion` con datos en memoria. Para probar el login se creo estas credenciales `admin@psicocam.cl` / `admin123` o `juan.perez@psicocam.cl` / `usuario123`. Estos usuarios, contraseñas y cambios desaparecen al reiniciar el servidor y deben reemplazarse por persistencia y hash de contraseñas antes de producción.
 
-Si falta `index.html`, el servidor responde HTTP 503 con un mensaje que indica compilar el frontend o configurar `FRONTEND_DIST`.
-
-## Instrucciones de ejecución
-
-### Requisitos previos
-
-- Node.js 22 o superior (ver `.nvmrc`) y npm
-- MongoDB accesible desde el equipo
-- Frontend compilado (ver la sección anterior)
-
-### Variables de entorno
-
-Se definen en un archivo `.env` en la raíz del proyecto. Se puede partir copiando la plantilla:
-
-```bash
-cp .env.example .env
-```
-
-| Variable | Descripción | Valor por defecto |
-| --- | --- | --- |
-| `PORT` | Puerto de escucha del servidor. | `3000` |
-| `FRONTEND_DIST` | Carpeta con el frontend compilado (absoluta o relativa a la carpeta de `index.js`). | `../PsicoCam-web/dist` |
-| `MONGO_URI` | URI de conexión a MongoDB, incluyendo la base de datos. | `mongodb://127.0.0.1:27017/psicocam` |
-| `SQLITE_DB_PATH` | Ruta del archivo de la base de datos SQLite. | `psicocam.sqlite` en la raíz del proyecto |
-| `JWT_SECRET` | Secreto con el que se firman los tokens. En producción se debe definir uno propio. | Valor de desarrollo local |
-| `JWT_EXPIRES_IN` | Duración de los tokens. | `8h` |
-| `USE_IN_MEMORY_DATA` | Si es `true`, no se conecta a MongoDB y usa datos en memoria (solo para desarrollo local). | `false` |
-| `SEED_DEV_ADMIN` | Si es `true`, crea un administrador de desarrollo al iniciar (si no existe). Solo para desarrollo local. | `false` |
-| `DEV_ADMIN_EMAIL` | Correo del administrador de desarrollo. | `admin@psicocam.cl` |
-| `DEV_ADMIN_NAME` | Nombre del administrador de desarrollo. | `Administrador PsicoCam` |
-| `DEV_ADMIN_PASSWORD` | Contraseña del administrador de desarrollo. Se debe definir una propia. | Valor de desarrollo local |
-
-### Instalación
-
-1. Clonar el repositorio y cambiarse a la rama de desarrollo:
-
-   ```bash
-   git clone https://github.com/ccampos10/PsicoCam-Backend.git
-   cd PsicoCam-Backend
-   git checkout Dev
-   ```
-
-2. Instalar las dependencias:
-
-   ```bash
-   npm install
-   ```
-
-3. Crear el archivo `.env` a partir de `.env.example` y completar las variables.
-
-### Ejecución
-
-```bash
-npm start
-```
+## Recursos estáticos en /resources
 
 Al iniciar, el servidor se conecta a MongoDB; si la conexión falla, no se levanta. Queda disponible en `http://localhost:3000` (o en el puerto definido en `PORT`): el frontend en `/` y la API bajo `/api`.
 

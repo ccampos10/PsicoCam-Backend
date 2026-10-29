@@ -9,6 +9,14 @@ const mensajeError = (error) => {
 };
 
 const usuarioController = {
+    async actualizarUsuario(req, res) {
+        try { return res.json(await usuarioService.actualizarUsuario(req.params.id, req.body, req.usuario.id)); }
+        catch (error) { return res.status(error.status || 500).json({ error: mensajeError(error) }); }
+    },
+    async eliminarUsuario(req, res) {
+        try { await usuarioService.eliminarUsuario(req.params.id, req.usuario.id); return res.json({ mensaje: 'Usuario eliminado.' }); }
+        catch (error) { return res.status(error.status || 500).json({ error: mensajeError(error) }); }
+    },
     // SCRUM-398 / SCRUM-457, SCRUM-458, SCRUM-459, SCRUM-460
     async obtenerUsuarios(req, res) {
         try {

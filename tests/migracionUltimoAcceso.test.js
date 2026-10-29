@@ -1,0 +1,32 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const sqlite3 = require('sqlite3');
+
+test('agrega el campo sin perder cuentas de una base antigua y permite reiniciar', async t => {
+    const carpeta = fs.mkdtempSync(path.join(os.tmpdir(), 'psicocam-migracion-'));
+    const archivo = path.join(carpeta, 'prueba.sqlite');
+    const original = new sqlite3.Database(archivo);
+    const ejecutar = (db, sql, parametros = []) => new Promise((resolve, reject) => db.run(sql, parametros, error => error ? reject(error) : resolve()));
+    const cerrar = db => new Promise((resolve, reject) => db.close(error => error ? reject(error) : resolve()));
+    await ejecutar(original, "CREATE TABLE Usuario (id INTEGER PRIMARY KEY AUTOINCREMENT, correo TEXT UNIQUE NOT NULL, nombre TEXT NOT NULL, password_hash TEXT NOT NULL, rol TEXT NOT NULL, esta_activo BOOLEAN NOT NULL DEFAULT 1)");
+    await ejecutar(original, "INSERT INTO Usuario (correo, nombre, password_hash, rol) VALUES ('ana@example.cl', 'Ana', 'hash', 'supervisor')");
+    await cerrar(original);
+    process.env.SQLITE_DB_PATH = archivo;
+    const config = require.resolve('../src/config/sqliteConfig');
+    let db = require(config);
+    let repositorio = require('../src/repositories/usuarioRepository');
+    assert.equal((await repositorio.obtenerUsuarios())[0].nombre, 'Ana');
+    assert.equal((await repositorio.obtenerUsuarios())[0].ultimo_acceso, null);
+    await repositorio.registrarUltimoAcceso(1, '2026-10-22T12:00:00.000Z');
+    await cerrar(db);
+    delete require.cache[config];
+    delete require.cache[require.resolve('../src/repositories/usuarioRepository')];
+    db = require(config);
+    repositorio = require('../src/repositories/usuarioRepository');
+    assert.equal((await repositorio.obtenerUsuarios())[0].ultimo_acceso, '2026-10-22T12:00:00.000Z');
+    await cerrar(db);
+    t.after(() => fs.rmSync(carpeta, { recursive: true, force: true }));
+});

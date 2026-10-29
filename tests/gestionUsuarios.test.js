@@ -1,0 +1,52 @@
+process.env.SQLITE_DB_PATH = ':memory:';
+process.env.JWT_SECRET = 'secreto-para-pruebas';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const express = require('express');
+const usuarios = require('../src/services/usuarioService');
+const db = require('../src/config/sqliteConfig');
+const rutas = require('../src/routes/usuarioRoutes');
+const auth = require('../src/routes/authRoutes');
+
+test('gestión de usuarios en SQLite exige permisos actuales y protege la última cuenta administradora', async t => {
+    const admin = await usuarios.registrarUsuario({ nombre: 'Admin', correo: 'admin@example.cl', password: 'clave123', rol: 'administrador' });
+    const profesional = await usuarios.registrarUsuario({ nombre: 'Ana', correo: 'ana@example.cl', password: 'clave123' });
+    const app = express();
+    app.use(express.json());
+    app.use('/api', auth, rutas);
+    const server = app.listen(0, '127.0.0.1');
+    await new Promise(resolve => server.once('listening', resolve));
+    t.after(() => { server.close(); db.close(); });
+    const base = `http://127.0.0.1:${server.address().port}/api`;
+    async function pedir(path, method = 'GET', body, token) {
+        const res = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) }, ...(body && { body: JSON.stringify(body) }) });
+        return { status: res.status, body: await res.json() };
+    }
+    const entrar = async (correo, password = 'clave123') => pedir('/login', 'POST', { correo, password });
+    const tokenAdmin = (await entrar('admin@example.cl')).body.token;
+    const tokenProfesional = (await entrar('ana@example.cl')).body.token;
+    assert.equal((await pedir('/usuarios', 'POST', { nombre: 'No', correo: 'no@example.cl', password: 'clave123' }, tokenProfesional)).status, 403);
+    assert.equal((await pedir(`/usuarios/${profesional.id}`, 'PATCH', { rol: 'administrador' }, tokenProfesional)).status, 403);
+    const creado = await pedir('/usuarios', 'POST', { nombre: 'Otro', correo: 'OTRO@example.cl', password: 'clave123', rol: 'supervisor' }, tokenAdmin);
+    assert.equal(creado.status, 201);
+    assert.equal(creado.body.correo, 'otro@example.cl');
+    const id = creado.body.id;
+    assert.equal((await pedir(`/usuarios/${id}`, 'PATCH', { correo: 'ANA@example.cl' }, tokenAdmin)).status, 409);
+    assert.equal((await pedir(`/usuarios/${id}`, 'PATCH', { esta_activo: 'false' }, tokenAdmin)).status, 400);
+    const actualizado = await pedir(`/usuarios/${id}`, 'PATCH', { nombre: 'Otro actualizado', rol: 'administrador', password: 'nueva123' }, tokenAdmin);
+    assert.equal(actualizado.status, 200);
+    assert.equal(actualizado.body.password_hash, undefined);
+    assert.equal((await entrar('otro@example.cl', 'nueva123')).status, 200);
+    const tokenOtro = (await entrar('otro@example.cl', 'nueva123')).body.token;
+    assert.equal((await pedir(`/usuarios/${admin.id}`, 'PATCH', { esta_activo: false }, tokenAdmin)).status, 409);
+    assert.equal((await pedir(`/usuarios/${admin.id}`, 'DELETE', undefined, tokenAdmin)).status, 409);
+    assert.equal((await pedir(`/usuarios/${id}`, 'PATCH', { rol: 'supervisor' }, tokenAdmin)).status, 200);
+    assert.equal((await pedir('/usuarios', 'GET', undefined, tokenOtro)).status, 403);
+    assert.equal((await pedir(`/usuarios/${profesional.id}`, 'PATCH', { esta_activo: false }, tokenAdmin)).status, 200);
+    assert.equal((await pedir('/usuarios', 'GET', undefined, tokenProfesional)).status, 403);
+    assert.equal((await entrar('ana@example.cl')).status, 401);
+    assert.equal((await pedir(`/usuarios/${profesional.id}`, 'PATCH', { esta_activo: true }, tokenAdmin)).status, 200);
+    assert.equal((await entrar('ana@example.cl')).status, 200);
+    assert.equal((await pedir(`/usuarios/${id}`, 'DELETE', undefined, tokenAdmin)).status, 200);
+    assert.equal((await pedir(`/usuarios/${id}`, 'DELETE', undefined, tokenAdmin)).status, 404);
+});

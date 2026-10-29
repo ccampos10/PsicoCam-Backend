@@ -11,7 +11,7 @@ const obtenerIdToken = (req) => {
 const requireAdmin = async (req, res, next) => {
     const payload = req.usuario || {};
 
-    if (payload.rol !== ROL_ADMINISTRADOR) {
+    {
         const id = obtenerIdToken(req);
 
         if (!id) {

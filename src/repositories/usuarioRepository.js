@@ -11,6 +11,39 @@ const formatearUsuario = (fila) => {
 };
 
 const usuarioRepository = {
+    registrarUltimoAcceso(id, fecha) {
+        return new Promise((resolve, reject) => {
+            db.run('UPDATE Usuario SET ultimo_acceso = ? WHERE id = ? AND esta_activo = 1', [fecha, id], function (error) {
+                if (error) return reject(error);
+                resolve(this.changes);
+            });
+        });
+    },
+    actualizarUsuario(id, campos) {
+        return new Promise((resolve, reject) => {
+            const nombres = Object.keys(campos);
+            if (!nombres.length) return resolve(0);
+            const sql = `UPDATE Usuario SET ${nombres.map(nombre => nombre + ' = ?').join(', ')}
+                WHERE id = ? AND (rol != 'administrador' OR esta_activo = 0
+                OR (? = 'administrador' AND ? = 1)
+                OR (SELECT COUNT(*) FROM Usuario WHERE rol = 'administrador' AND esta_activo = 1) > 1)`;
+            db.run(sql, [...nombres.map(nombre => campos[nombre]), id, campos.rol, campos.esta_activo], function (error) {
+                if (error) return reject(error);
+                resolve(this.changes);
+            });
+        });
+    },
+
+    eliminarUsuario(id) {
+        return new Promise((resolve, reject) => {
+            db.run(`DELETE FROM Usuario WHERE id = ? AND (rol != 'administrador' OR esta_activo = 0
+                OR (SELECT COUNT(*) FROM Usuario WHERE rol = 'administrador' AND esta_activo = 1) > 1)`, [id], function (error) {
+                if (error) return reject(error);
+                resolve(this.changes);
+            });
+        });
+    },
+
     crearUsuario({ correo, nombre, password_hash, rol = 'supervisor', esta_activo = true }) {
         return new Promise((resolve, reject) => {
             if (!ROLES_VALIDOS.includes(rol)) {
@@ -41,7 +74,7 @@ const usuarioRepository = {
     obtenerUsuarios() {
         return new Promise((resolve, reject) => {
             const sql = `
-                SELECT id, correo, nombre, rol, esta_activo
+                SELECT id, correo, nombre, rol, esta_activo, ultimo_acceso
                 FROM Usuario
             `;
             db.all(sql, [], (err, filas) => {
@@ -58,7 +91,7 @@ const usuarioRepository = {
             const sql = `
                 SELECT id, correo, nombre, password_hash, rol, esta_activo
                 FROM Usuario
-                WHERE correo = ?
+                WHERE correo = ? COLLATE NOCASE
             `;
             db.get(sql, [correo], (err, fila) => {
                 if (err) {
@@ -75,7 +108,7 @@ const usuarioRepository = {
             const sql = `
                 SELECT id, correo, nombre, password_hash, rol, esta_activo
                 FROM Usuario
-                WHERE correo = ?
+                WHERE correo = ? COLLATE NOCASE
             `;
             db.get(sql, [correo], (err, fila) => {
                 if (err) {
@@ -89,7 +122,7 @@ const usuarioRepository = {
     obtenerPorId(id) {
         return new Promise((resolve, reject) => {
             const sql = `
-                SELECT id, correo, nombre, rol, esta_activo
+                SELECT id, correo, nombre, rol, esta_activo, ultimo_acceso
                 FROM Usuario
                 WHERE id = ?
             `;

@@ -1,4 +1,4 @@
-const mongoRepository = require('../repositories/mongoRepository');
+const mongoRepository = require('../repositories/repositorioDatos');
 
 const mensajeError = (error) => {
     if (error && error.status) {
@@ -14,10 +14,12 @@ const configuracionController = {
         try {
             const horaOperacion = await mongoRepository.obtenerHoraOperacion();
             const contactoRespaldo = await mongoRepository.obtenerContactoRespaldo();
+            const notificacionesCorreo = await mongoRepository.obtenerNotificacionesCorreo();
 
             return res.status(200).json({
                 horaOperacion,
-                contactoRespaldo
+                contactoRespaldo,
+                notificacionesCorreo
             });
         } catch (error) {
             return res.status(500).json({ error: mensajeError(error) });
@@ -27,9 +29,22 @@ const configuracionController = {
     // SCRUM-401 / SCRUM-466, SCRUM-467, SCRUM-468, SCRUM-469
     async actualizarConfiguracion(req, res) {
         try {
-            const { horaOperacion, contactoRespaldo } = req.body;
+            const { horaOperacion, contactoRespaldo, notificacionesCorreo } = req.body || {};
+
+            if (notificacionesCorreo !== undefined &&
+                (!notificacionesCorreo || !['asignado', 'todos'].includes(notificacionesCorreo.modo) ||
+                typeof notificacionesCorreo.incluirAdministradores !== 'boolean')) {
+                return res.status(400).json({ error: 'Configuración de destinatarios inválida.' });
+            }
 
             const resultados = {};
+
+            if (notificacionesCorreo) {
+                resultados.notificacionesCorreo = await mongoRepository.actualizarNotificacionesCorreo({
+                    modo: notificacionesCorreo.modo,
+                    incluirAdministradores: notificacionesCorreo.incluirAdministradores
+                });
+            }
 
             if (horaOperacion) {
                 const { hora_inicio, hora_termino } = horaOperacion;
