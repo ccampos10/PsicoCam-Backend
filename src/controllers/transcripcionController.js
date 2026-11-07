@@ -1,3 +1,4 @@
+const {puedeGestionarAlerta} = require('../utils/permisosAlerta');
 const usuarioRepository = require('../repositories/usuarioRepository');
 const repositorioDatos = require('../repositories/repositorioDatos');
 
@@ -14,10 +15,7 @@ async function obtenerTranscripcion(req, res) {
         const alerta = await repositorioDatos.obtenerAlertaPorId(id);
         if (!alerta) return res.status(404).json({ error: 'Alerta no encontrada.' });
 
-        const asignado = usuario.rol === 'supervisor' &&
-            typeof alerta.correo_destino === 'string' &&
-            alerta.correo_destino.trim().toLowerCase() === usuario.correo.trim().toLowerCase();
-        if (usuario.rol !== 'administrador' && !asignado) {
+        if (!puedeGestionarAlerta(usuario, alerta)) {
             return res.status(403).json({ error: 'No tienes permisos para ver esta transcripción.' });
         }
         return res.json({

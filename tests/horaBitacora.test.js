@@ -13,7 +13,7 @@ test('convierte fecha y hora UTC a Santiago respetando el horario de verano e in
   ];
   for (const [fecha_hora, fecha, hora] of muestras) {
     const guardado = await datos.crearRegistroBitacora({ fecha_hora, usuario: 'Sistema', clasificacion: 'Información', accion: 'prueba', detalle: '' });
-    const registro = await bitacoraService.obtenerRegistroPorId(guardado._id);
+    const registro = await bitacoraService.obtenerRegistroPorId(guardado._id, {rol:'administrador'});
     assert.equal(registro.fecha, fecha);
     assert.equal(registro.hora, hora);
   }

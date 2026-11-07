@@ -319,3 +319,21 @@ Al iniciar, el servidor se conecta a MongoDB; si la conexión falla, no se levan
 | dotenv | ^18.0.5 | Carga de las variables de entorno desde `.env`. |
 
 **Software requerido:** Node.js >= 22, npm y MongoDB.
+## Evaluaciones y auditoría de alertas
+
+`npm test` ejecuta las pruebas de Node con almacenamiento de prueba.
+
+`PATCH /api/alertas/:id/evaluacion` recibe `{clasificacion: "correcta" | "falso positivo", notasClinicas?: string}`. Las notas admiten hasta 5000 caracteres y se conservan si se omiten. Solo el supervisor asignado y los administradores activos pueden evaluar. La ruta GET anterior de clasificación se conserva con la misma autorización para consumidores existentes.
+
+`GET /api/alertas/bitacora?id=...` consulta los eventos vinculados a la alerta y exige esos mismos permisos. Las notas no se copian en el texto de auditoría ni se devuelven a usuarios no asignados. MongoDB conserva notas_clinicas, tipo_evento y resultado como campos opcionales compatibles con los documentos anteriores.
+
+Las respuestas de alerta incluyen puede_evaluar según la cuenta autenticada. fecha y hora se presentan en America/Santiago cuando el origen incluye una zona; fecha_generacion conserva el valor original.
+
+
+### Visibilidad de alertas por cuenta
+
+La API devuelve a cada supervisor únicamente las alertas cuyo `correo_destino` coincide con su correo vigente en SQLite, tanto pendientes como evaluadas. Los administradores activos ven todas. La comparación ignora mayúsculas y espacios en los extremos. Las alertas sin supervisor quedan visibles solo para administradores.
+
+El detalle de una alerta ajena responde 404 sin revelar sus datos. La bitácora general excluye los eventos vinculados a alertas ajenas y protege también su consulta por identificador; los eventos generales sin alerta conservan su visibilidad. Esta regla se aplica con MongoDB y con el repositorio en memoria.
+
+Verificación: `node --test` pasa 17 pruebas, incluidas seis comprobaciones de aislamiento en `tests/visibilidadAlertas.test.js`. Además, se comprobaron 20 casos en Chrome con API real, SQLite y MongoDB exclusivos de QA: listados, dashboard, historial, campana y acceso directo con dos supervisores y un administrador.

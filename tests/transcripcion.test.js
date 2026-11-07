@@ -43,5 +43,5 @@ test('solo el supervisor asignado y administradores activos acceden a la transcr
         assert.equal(respuesta.data.conversacion[0].frase, 'Contenido de prueba');
     }
     const resLista = await fetch(`http://127.0.0.1:${server.address().port}/api/alertas`, { headers: { Authorization: `Bearer ${token(otro)}` } });
-    assert.equal((await resLista.json()).find(a => a.id === alerta._id).conversacion, undefined);
+    assert.equal((await resLista.json()).some(a => a.id === alerta._id), false);
 });

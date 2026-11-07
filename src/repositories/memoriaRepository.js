@@ -46,16 +46,17 @@ const memoriaRepository = {
         return alerta;
     },
 
-    async clasificarAlerta(id, clasificacion, fecha_hora_clas = new Date().toISOString()) {
+    async clasificarAlerta(id, clasificacion, fecha_hora_clas = new Date().toISOString(), notasClinicas) {
         const alerta = await this.obtenerAlertaPorId(id);
         if (!alerta) return null;
         alerta.clasificacion = clasificacion;
         alerta.fecha_hora_clas = fecha_hora_clas;
+        if (notasClinicas !== undefined) alerta.notas_clinicas = notasClinicas;
         return alerta;
     },
 
-    async obtenerBitacora() {
-        return bitacora;
+    async obtenerBitacora(filtro = {}) {
+        return bitacora.filter(registro => Object.entries(filtro).every(([campo,valor]) => String(registro[campo]) === String(valor)));
     },
 
     async obtenerRegistroBitacoraPorId(id) {
