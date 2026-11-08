@@ -29,6 +29,22 @@ if (trustProxy) {
 app.use(express.json());
 app.use('/api', apiRoutes);
 app.use('/api', (req, res) => res.status(404).json({ error: 'Ruta de API no encontrada.' }));
+
+// Rechaza rutas con segmentos ocultos o de navegación antes del fallback SPA.
+app.use((req, res, next) => {
+    let ruta;
+    try {
+        ruta = decodeURIComponent(req.originalUrl.split('?')[0]).replace(/\\/g, '/');
+    } catch {
+        return res.status(404).type('text').send('No encontrado.');
+    }
+    const sospechosa = ruta.includes('\0')
+        || /%2e|%2f/i.test(ruta)
+        || ruta.split('/').some((parte) => parte.startsWith('.'));
+    if (sospechosa) return res.status(404).type('text').send('No encontrado.');
+    next();
+});
+
 app.use('/resources', express.static(carpetaFrontend, { index: false }));
 app.use(express.static(carpetaFrontend, { index: false }));
 
