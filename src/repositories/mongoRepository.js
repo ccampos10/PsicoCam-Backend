@@ -58,6 +58,7 @@ const AlertaSchema = new Schema(
         },
         correo_destino: { type: String, required: true },
         fecha_hora_clas: { type: String, default: '' },
+        notas_clinicas: { type: String, default: '', maxlength: 5000 },
         conversacion: {
             type: [ConversacionSchema],
             default: []
@@ -76,6 +77,8 @@ const BitacoraSchema = new Schema(
             enum: ['Información', 'Informacion', 'advertencia', 'Advertencia', 'grave', 'Grave']
         },
         accion: { type: String, required: true },
+        tipo_evento: { type: String, default: '' },
+        resultado: { type: String, default: '' },
         detalle: { type: String, required: true },
         alerta: {
             type: Schema.Types.ObjectId,
@@ -113,11 +116,11 @@ const mongoRepository = {
         return await nuevaAlerta.save();
     },
 
-    async clasificarAlerta(id, clasificacion, fecha_hora_clas = new Date().toISOString()) {
+    async clasificarAlerta(id, clasificacion, fecha_hora_clas = new Date().toISOString(), notasClinicas) {
         return await Alertas.findByIdAndUpdate(
             id,
-            { clasificacion, fecha_hora_clas },
-            { new: true, runValidators: true }
+            { $set: { clasificacion, fecha_hora_clas, ...(notasClinicas !== undefined && { notas_clinicas: notasClinicas }) } },
+            { returnDocument: 'after', runValidators: true }
         ).lean();
     },
 

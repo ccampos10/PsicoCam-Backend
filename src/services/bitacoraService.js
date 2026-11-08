@@ -1,4 +1,5 @@
 const mongoRepository = require("../repositories/repositorioDatos");
+const {puedeGestionarAlerta} = require("../utils/permisosAlerta");
 
 const formatoFechaHora = new Intl.DateTimeFormat("es-CL", {
   timeZone: "America/Santiago",
@@ -25,28 +26,46 @@ function formatearRegistro(registroMongo) {
     nivel: registroMongo.clasificacion,
     accion: registroMongo.accion,
     detalle: registroMongo.detalle,
+    tipo: registroMongo.tipo_evento || '',
+    resultado: registroMongo.resultado || '',
     alertaId: registroMongo.alerta ? registroMongo.alerta.toString() : null,
   };
 }
 
 const bitacoraService = {
-  async listarRegistros() {
+  async listarRegistros(usuario) {
+    if (!usuario || !['administrador', 'supervisor'].includes(usuario.rol)) return [];
     const registros = await mongoRepository.obtenerBitacora();
-    return registros.map(formatearRegistro);
+    if (usuario.rol === 'administrador') return registros.map(formatearRegistro);
+    const alertas = await mongoRepository.obtenerAlertas();
+    const visibles = new Set(alertas.filter(alerta => puedeGestionarAlerta(usuario, alerta)).map(alerta => String(alerta._id)));
+    return registros.filter(registro => !registro.alerta || visibles.has(String(registro.alerta))).map(formatearRegistro);
   },
 
-  async obtenerRegistroPorId(id) {
+  async obtenerRegistroPorId(id, usuario) {
+    if (!usuario || !['administrador', 'supervisor'].includes(usuario.rol)) return null;
     const registro = await mongoRepository.obtenerRegistroBitacoraPorId(id);
-    return registro ? formatearRegistro(registro) : null;
+    if (!registro) return null;
+    if (registro.alerta && usuario.rol !== 'administrador') {
+      const alerta = await mongoRepository.obtenerAlertaPorId(registro.alerta);
+      if (!puedeGestionarAlerta(usuario, alerta)) return null;
+    }
+    return formatearRegistro(registro);
   },
 
-  async registrarEvento({ usuario, accion, descripcion, alerta = null, clasificacion = "Información" }) {
+  async listarRegistrosPorAlerta(id) {
+    return (await mongoRepository.obtenerBitacora({alerta:id})).map(formatearRegistro).sort((a,b)=>(b.fecha+'T'+b.hora).localeCompare(a.fecha+'T'+a.hora));
+  },
+
+  async registrarEvento({ usuario, accion, descripcion, alerta = null, clasificacion = "Información", tipo = '', resultado = '' }) {
     const nuevoRegistro = await mongoRepository.crearRegistroBitacora({
       fecha_hora: new Date().toISOString(),
       usuario: usuario || "sistema",
       clasificacion,
       accion,
       detalle: descripcion,
+      tipo_evento: tipo,
+      resultado,
       alerta,
     });
     return formatearRegistro(nuevoRegistro.toObject ? nuevoRegistro.toObject() : nuevoRegistro);
