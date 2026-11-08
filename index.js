@@ -12,6 +12,11 @@ const PORT = process.env.PORT || 3000;
 const carpetaFrontend = path.resolve(__dirname, process.env.FRONTEND_DIST || '../PsicoCam-web/dist');
 const usarDatosEnMemoria = process.env.USE_IN_MEMORY_DATA === 'true';
 
+const trustProxy = process.env.TRUST_PROXY;
+if (trustProxy) {
+    app.set('trust proxy', /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy);
+}
+
 app.use(express.json());
 app.use('/api', apiRoutes);
 app.use('/api', (req, res) => res.status(404).json({ error: 'Ruta de API no encontrada.' }));

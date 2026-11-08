@@ -12,11 +12,12 @@ const mensajeError = (error) => {
 const authController = {
     async iniciarSesion(req, res) {
         try {
-            const resultado = await authService.iniciarSesion(req.body);
+            const resultado = await authService.iniciarSesion(req.body, req.ip);
 
             return res.status(200).json(resultado);
         } catch (error) {
             const status = error.status || 500;
+            if (error.retryAfter) res.set('Retry-After', String(error.retryAfter));
             return res.status(status).json({ error: mensajeError(error) });
         }
     }
