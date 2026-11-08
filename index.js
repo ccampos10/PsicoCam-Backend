@@ -42,6 +42,22 @@ app.get('/{*splat}', (req, res, next) => {
     });
 });
 
+// Respuestas de error uniformes y sin stack traces.
+app.use((err, req, res, next) => {
+    if (res.headersSent) return next(err);
+
+    if (err?.type === 'entity.parse.failed' || (err instanceof SyntaxError && err.status === 400)) {
+        return res.status(400).json({ error: 'JSON inválido.' });
+    }
+    if (err?.type === 'entity.too.large') {
+        return res.status(413).json({ error: 'Cuerpo de la petición demasiado grande.' });
+    }
+
+    const status = err.status || err.statusCode || 500;
+    if (status >= 500) console.error(err);
+    return res.status(status).json({ error: status >= 500 ? 'Error interno del servidor.' : 'Solicitud inválida.' });
+});
+
 async function crearAdministradorDesarrollo() {
     if (process.env.SEED_DEV_ADMIN !== 'true') return;
 
