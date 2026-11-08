@@ -7,7 +7,7 @@ const LONGITUD_MINIMA_PASSWORD = 6;
 
 const FORMATO_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const CAMPOS_SENSIBLES = ['password', 'password_hash', 'contrasena', 'contrasena_hash'];
+const CAMPOS_SENSIBLES = ['password', 'password_hash', 'contrasena', 'contrasena_hash', 'token_version'];
 
 class ErrorValidacion extends Error {
     constructor(mensaje) {
@@ -123,6 +123,7 @@ const usuarioService = {
         if ('password' in datos) {
             if (typeof datos.password !== 'string' || datos.password.trim().length < 6 || Buffer.byteLength(datos.password, 'utf8') > 72) throw new ErrorValidacion('La contraseña debe tener al menos 6 caracteres y máximo 72 bytes.');
             campos.password_hash = await bcrypt.hash(datos.password, SALT_ROUNDS);
+            campos.token_version = Number(actual.token_version ?? 0) + 1;
         }
         try {
             const cambios = await usuarioRepository.actualizarUsuario(id, campos);

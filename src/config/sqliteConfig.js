@@ -26,6 +26,11 @@ db.serialize(() => {
             throw error;
         }
     });
+    db.run('ALTER TABLE Usuario ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0', (error) => {
+        if (error && !/duplicate column name: token_version/i.test(error.message)) {
+            throw error;
+        }
+    });
     db.run(`
         CREATE TABLE IF NOT EXISTS LoginIntento (
             clave TEXT PRIMARY KEY,

@@ -55,7 +55,7 @@ router.put('/cuenta/contrasena', async (req, res, next) => {
             return res.status(403).json({ error: 'La contraseña actual no es correcta.' });
         }
         const hash = await bcrypt.hash(passwordNueva, 10);
-        const actualizado = await ejecutar('UPDATE Usuario SET password_hash = ? WHERE id = ? AND esta_activo = 1 AND password_hash = ?',
+        const actualizado = await ejecutar('UPDATE Usuario SET password_hash = ?, token_version = token_version + 1 WHERE id = ? AND esta_activo = 1 AND password_hash = ?',
             [hash, req.cuenta.id, req.cuenta.password_hash]);
         if (!actualizado) return res.status(409).json({ error: 'La cuenta cambió. Vuelve a intentarlo.' });
         return res.json({ mensaje: 'Contraseña actualizada.' });

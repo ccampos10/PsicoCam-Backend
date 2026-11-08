@@ -19,6 +19,9 @@ const verificarToken = async (req, res, next) => {
         if (!usuario || !usuario.esta_activo) {
             return res.status(403).json({ error: 'La cuenta no existe o está desactivada.' });
         }
+        if (Number(payload.tv ?? 0) !== Number(usuario.token_version ?? 0)) {
+            return res.status(401).json({ error: 'La sesión fue revocada.' });
+        }
         req.usuario = { ...payload, id: usuario.id, correo: usuario.correo, rol: usuario.rol };
         return next();
     } catch (error) {

@@ -54,6 +54,15 @@ const usuarioRepository = {
             });
         });
     },
+    incrementarTokenVersion(id) {
+        return new Promise((resolve, reject) => {
+            db.run('UPDATE Usuario SET token_version = token_version + 1 WHERE id = ? AND esta_activo = 1', [id], function (error) {
+                if (error) return reject(error);
+                resolve(this.changes);
+            });
+        });
+    },
+
     actualizarUsuario(id, campos) {
         return new Promise((resolve, reject) => {
             const nombres = Object.keys(campos);
@@ -141,7 +150,7 @@ const usuarioRepository = {
     obtenerPorCorreoParaLogin(correo) {
         return new Promise((resolve, reject) => {
             const sql = `
-                SELECT id, correo, nombre, password_hash, rol, esta_activo
+                SELECT id, correo, nombre, password_hash, rol, esta_activo, token_version
                 FROM Usuario
                 WHERE correo = ? COLLATE NOCASE
             `;
@@ -157,7 +166,7 @@ const usuarioRepository = {
     obtenerPorId(id) {
         return new Promise((resolve, reject) => {
             const sql = `
-                SELECT id, correo, nombre, rol, esta_activo, ultimo_acceso
+                SELECT id, correo, nombre, rol, esta_activo, ultimo_acceso, token_version
                 FROM Usuario
                 WHERE id = ?
             `;

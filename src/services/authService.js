@@ -25,7 +25,7 @@ const sanitizarUsuario = (usuario) => {
     if (!usuario) return null;
 
     return Object.keys(usuario)
-        .filter((campo) => campo !== 'password_hash')
+        .filter((campo) => campo !== 'password_hash' && campo !== 'token_version')
         .reduce((salida, campo) => {
             salida[campo] = usuario[campo];
             return salida;
@@ -52,6 +52,15 @@ const claveIntento = (correo, ip) => crypto
 // SCRUM-543: ensamblar y devolver el JWT al cliente tras validar la sesión
 const authService = {
     ErrorValidacion,
+
+    async cerrarSesion(id) {
+        const cambios = await usuarioRepository.incrementarTokenVersion(id);
+        if (!cambios) {
+            const error = new Error('La cuenta no existe o está desactivada.');
+            error.status = 401;
+            throw error;
+        }
+    },
 
     async iniciarSesion(datos, ip) {
         if (!esObjeto(datos)) {
@@ -118,7 +127,8 @@ const authService = {
             correo: usuario.correo,
             nombre: usuario.nombre,
             rol: usuario.rol,
-            sub: usuario.id
+            sub: usuario.id,
+            tv: usuario.token_version ?? 0
         };
 
         const token = jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });

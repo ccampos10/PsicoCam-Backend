@@ -1,6 +1,7 @@
 const express = require('express');
 const { rateLimit } = require('express-rate-limit');
 const authController = require('../controllers/authController');
+const { verificarToken } = require('./authMiddleware');
 const { RATE_WINDOW_MS, RATE_MAX } = require('../config/loginConfig');
 
 const router = express.Router();
@@ -17,5 +18,6 @@ const loginLimiter = rateLimit({
 
 // SCRUM-540: controlador de ruta POST /api/login
 router.post('/login', loginLimiter, authController.iniciarSesion);
+router.post('/logout', verificarToken, authController.cerrarSesion);
 
 module.exports = router;

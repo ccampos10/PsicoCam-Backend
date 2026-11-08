@@ -10,6 +10,15 @@ const mensajeError = (error) => {
 
 // SCRUM-540: controlador de ruta POST /api/login
 const authController = {
+    async cerrarSesion(req, res) {
+        try {
+            await authService.cerrarSesion(req.usuario.id);
+            return res.status(200).json({ mensaje: 'Sesión cerrada.' });
+        } catch (error) {
+            return res.status(error.status || 500).json({ error: mensajeError(error) });
+        }
+    },
+
     async iniciarSesion(req, res) {
         try {
             const resultado = await authService.iniciarSesion(req.body, req.ip);
