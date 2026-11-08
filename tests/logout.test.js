@@ -1,5 +1,5 @@
 process.env.SQLITE_DB_PATH = ':memory:';
-process.env.JWT_SECRET = 'secreto-para-pruebas';
+process.env.JWT_SECRET = 'secreto-para-pruebas-seguro-1234';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -22,16 +22,16 @@ test('el logout revoca los tokens del usuario y el cambio de contraseña invalid
     t.after(() => { server.close(); db.close(); });
 
     const base = `http://127.0.0.1:${server.address().port}/api`;
-    const pedir = async (ruta, metodo = 'GET', datos, token) => {
+    const pedir = async (ruta, metodo = 'GET', datos, cookie) => {
         const respuesta = await fetch(base + ruta, {
             method: metodo,
-            headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+            headers: { 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}) },
             ...(datos ? { body: JSON.stringify(datos) } : {})
         });
-        return { status: respuesta.status, cuerpo: await respuesta.json() };
+        return { status: respuesta.status, cuerpo: await respuesta.json(), headers: respuesta.headers };
     };
     const entrar = async (correo, password = 'clave123') =>
-        (await pedir('/login', 'POST', { correo, password })).cuerpo.token;
+        (await pedir('/login', 'POST', { correo, password })).headers.get('set-cookie').split(';')[0];
 
     const tokenAdmin = await entrar('admin@example.cl');
     const tokenAna = await entrar('ana@example.cl');

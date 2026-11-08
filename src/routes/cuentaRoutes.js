@@ -2,7 +2,6 @@ const express = require('express');
 const bcrypt = require('bcrypt');
 const db = require('../config/sqliteConfig');
 const { verificarToken } = require('./authMiddleware');
-const authService = require('../services/authService');
 const { MENSAJE_PASSWORD, esPasswordValida } = require('../utils/passwordPolicy');
 
 const router = express.Router();
@@ -39,7 +38,8 @@ router.patch('/cuenta', async (req, res, next) => {
         const actualizado = await ejecutar('UPDATE Usuario SET nombre = ?, correo = ? WHERE id = ? AND esta_activo = 1',
             [nombre.trim(), correo.trim(), req.cuenta.id]);
         if (!actualizado) return res.status(401).json({ error: 'La cuenta ya no está activa.' });
-        return res.json(await authService.iniciarSesion({ correo: correo.trim(), password: passwordActual }));
+        const cuenta = await consultar('SELECT * FROM Usuario WHERE id = ?', [req.cuenta.id]);
+        return res.json({ usuario: perfil(cuenta) });
     } catch (error) {
         if (error.code === 'SQLITE_CONSTRAINT') return res.status(409).json({ error: 'Ese correo ya está registrado.' });
         return next(error);

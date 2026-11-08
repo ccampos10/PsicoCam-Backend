@@ -1,5 +1,5 @@
 process.env.SQLITE_DB_PATH = ':memory:';
-process.env.JWT_SECRET = 'secreto-para-pruebas';
+process.env.JWT_SECRET = 'secreto-para-pruebas-seguro-1234';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const usuarios = require('../src/services/usuarioService');

@@ -1,5 +1,5 @@
 process.env.SQLITE_DB_PATH = ':memory:';
-process.env.JWT_SECRET = 'secreto-para-pruebas';
+process.env.JWT_SECRET = 'secreto-para-pruebas-seguro-1234';
 process.env.LOGIN_RATE_MAX = '3';
 process.env.LOGIN_RATE_WINDOW_MS = '60000';
 process.env.LOGIN_MAX_INTENTOS = '1000';

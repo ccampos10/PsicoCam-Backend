@@ -30,7 +30,7 @@ const authController = {
                 resultado.token,
                 opcionesCookieSesion(req.body?.recordarme === true)
             );
-            return res.status(200).json(resultado);
+            return res.status(200).json({ usuario: resultado.usuario });
         } catch (error) {
             const status = error.status || 500;
             if (error.retryAfter) res.set('Retry-After', String(error.retryAfter));

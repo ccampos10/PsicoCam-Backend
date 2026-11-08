@@ -1,5 +1,5 @@
 process.env.SQLITE_DB_PATH = ':memory:';
-process.env.JWT_SECRET = 'secreto-para-pruebas';
+process.env.JWT_SECRET = 'secreto-para-pruebas-seguro-1234';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -27,6 +27,7 @@ test('la sesión viaja en una cookie HttpOnly y se invalida al cerrar sesión', 
     });
 
     assert.equal(login.status, 200);
+    assert.equal((await login.json()).token, undefined);
     const setCookie = login.headers.get('set-cookie');
     assert.match(setCookie, /psicocam_session=/);
     assert.match(setCookie, /HttpOnly/i);
