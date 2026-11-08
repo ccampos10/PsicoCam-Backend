@@ -1,9 +1,9 @@
 const bcrypt = require('bcrypt');
 const usuarioRepository = require('../repositories/usuarioRepository');
+const { MENSAJE_PASSWORD, esPasswordValida } = require('../utils/passwordPolicy');
 
 const ROLES_VALIDOS = ['supervisor', 'administrador'];
 const SALT_ROUNDS = 10;
-const LONGITUD_MINIMA_PASSWORD = 6;
 
 const FORMATO_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -66,8 +66,8 @@ const validarPayloadCrearUsuario = (datos) => {
         throw new ErrorValidacion('El campo "password" es obligatorio.');
     }
 
-    if (password.trim().length < LONGITUD_MINIMA_PASSWORD || Buffer.byteLength(password, 'utf8') > 72) {
-        throw new ErrorValidacion(`El campo "password" debe tener al menos ${LONGITUD_MINIMA_PASSWORD} caracteres y máximo 72 bytes.`);
+    if (!esPasswordValida(password)) {
+        throw new ErrorValidacion(MENSAJE_PASSWORD);
     }
 
     const rol = datos.rol === undefined || datos.rol === null || datos.rol === ''
@@ -121,7 +121,7 @@ const usuarioService = {
         }
         if (String(id) === String(actorId) && (campos.rol !== actual.rol || !campos.esta_activo)) throw Object.assign(new Error('No puedes bloquear ni cambiar el rol de tu propia cuenta.'), { status: 409 });
         if ('password' in datos) {
-            if (typeof datos.password !== 'string' || datos.password.trim().length < 6 || Buffer.byteLength(datos.password, 'utf8') > 72) throw new ErrorValidacion('La contraseña debe tener al menos 6 caracteres y máximo 72 bytes.');
+            if (!esPasswordValida(datos.password)) throw new ErrorValidacion(MENSAJE_PASSWORD);
             campos.password_hash = await bcrypt.hash(datos.password, SALT_ROUNDS);
             campos.token_version = Number(actual.token_version ?? 0) + 1;
         }

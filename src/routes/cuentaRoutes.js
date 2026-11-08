@@ -3,6 +3,7 @@ const bcrypt = require('bcrypt');
 const db = require('../config/sqliteConfig');
 const { verificarToken } = require('./authMiddleware');
 const authService = require('../services/authService');
+const { MENSAJE_PASSWORD, esPasswordValida } = require('../utils/passwordPolicy');
 
 const router = express.Router();
 const consultar = (sql, parametros) => new Promise((resolve, reject) => {
@@ -48,8 +49,8 @@ router.patch('/cuenta', async (req, res, next) => {
 router.put('/cuenta/contrasena', async (req, res, next) => {
     try {
         const { passwordActual, passwordNueva } = req.body || {};
-        if (typeof passwordNueva !== 'string' || passwordNueva.trim().length < 6 || Buffer.byteLength(passwordNueva, 'utf8') > 72) {
-            return res.status(400).json({ error: 'La nueva contraseña debe tener al menos 6 caracteres y un máximo de 72 bytes.' });
+        if (!esPasswordValida(passwordNueva)) {
+            return res.status(400).json({ error: MENSAJE_PASSWORD });
         }
         if (typeof passwordActual !== 'string' || !await bcrypt.compare(passwordActual, req.cuenta.password_hash)) {
             return res.status(403).json({ error: 'La contraseña actual no es correcta.' });
