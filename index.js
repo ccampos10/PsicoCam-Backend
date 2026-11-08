@@ -1,6 +1,7 @@
 require('dotenv').config();
 
 const express = require('express');
+const helmet = require('helmet');
 const path = require('node:path');
 const apiRoutes = require('./src/routes/apiRoutes');
 const { conectarMongoDB } = require('./src/config/mongoConfig');
@@ -8,6 +9,14 @@ const usuarioRepository = require('./src/repositories/usuarioRepository');
 const usuarioService = require('./src/services/usuarioService');
 
 const app = express();
+app.disable('x-powered-by');
+app.use(helmet({
+    contentSecurityPolicy: {
+        directives: {
+            'upgrade-insecure-requests': process.env.NODE_ENV === 'production' ? [] : null,
+        },
+    },
+}));
 const PORT = process.env.PORT || 3000;
 const carpetaFrontend = path.resolve(__dirname, process.env.FRONTEND_DIST || '../PsicoCam-web/dist');
 const usarDatosEnMemoria = process.env.USE_IN_MEMORY_DATA === 'true';
