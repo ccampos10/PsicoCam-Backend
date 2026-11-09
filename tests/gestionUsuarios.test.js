@@ -1,5 +1,5 @@
 process.env.SQLITE_DB_PATH = ':memory:';
-process.env.JWT_SECRET = 'secreto-para-pruebas';
+process.env.JWT_SECRET = 'secreto-para-pruebas-seguro-1234';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
@@ -18,13 +18,13 @@ test('gestión de usuarios en SQLite exige permisos actuales y protege la últim
     await new Promise(resolve => server.once('listening', resolve));
     t.after(() => { server.close(); db.close(); });
     const base = `http://127.0.0.1:${server.address().port}/api`;
-    async function pedir(path, method = 'GET', body, token) {
-        const res = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) }, ...(body && { body: JSON.stringify(body) }) });
-        return { status: res.status, body: await res.json() };
+    async function pedir(path, method = 'GET', body, cookie) {
+        const res = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json', ...(cookie && { Cookie: cookie }) }, ...(body && { body: JSON.stringify(body) }) });
+        return { status: res.status, body: await res.json(), headers: res.headers };
     }
     const entrar = async (correo, password = 'clave123') => pedir('/login', 'POST', { correo, password });
-    const tokenAdmin = (await entrar('admin@example.cl')).body.token;
-    const tokenProfesional = (await entrar('ana@example.cl')).body.token;
+    const tokenAdmin = (await entrar('admin@example.cl')).headers.get('set-cookie').split(';')[0];
+    const tokenProfesional = (await entrar('ana@example.cl')).headers.get('set-cookie').split(';')[0];
     assert.equal((await pedir('/usuarios', 'POST', { nombre: 'No', correo: 'no@example.cl', password: 'clave123' }, tokenProfesional)).status, 403);
     assert.equal((await pedir(`/usuarios/${profesional.id}`, 'PATCH', { rol: 'administrador' }, tokenProfesional)).status, 403);
     const creado = await pedir('/usuarios', 'POST', { nombre: 'Otro', correo: 'OTRO@example.cl', password: 'clave123', rol: 'supervisor' }, tokenAdmin);
@@ -37,7 +37,7 @@ test('gestión de usuarios en SQLite exige permisos actuales y protege la últim
     assert.equal(actualizado.status, 200);
     assert.equal(actualizado.body.password_hash, undefined);
     assert.equal((await entrar('otro@example.cl', 'nueva123')).status, 200);
-    const tokenOtro = (await entrar('otro@example.cl', 'nueva123')).body.token;
+    const tokenOtro = (await entrar('otro@example.cl', 'nueva123')).headers.get('set-cookie').split(';')[0];
     assert.equal((await pedir(`/usuarios/${admin.id}`, 'PATCH', { esta_activo: false }, tokenAdmin)).status, 409);
     assert.equal((await pedir(`/usuarios/${admin.id}`, 'DELETE', undefined, tokenAdmin)).status, 409);
     assert.equal((await pedir(`/usuarios/${id}`, 'PATCH', { rol: 'supervisor' }, tokenAdmin)).status, 200);

@@ -1,6 +1,6 @@
 process.env.SQLITE_DB_PATH = ':memory:';
 process.env.USE_IN_MEMORY_DATA = 'true';
-process.env.JWT_SECRET = 'secreto-para-pruebas';
+process.env.JWT_SECRET = 'secreto-para-pruebas-seguro-1234';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
@@ -19,12 +19,12 @@ test('solo administradores guardan destinatarios válidos y se recupera la confi
     await new Promise(resolve => server.once('listening', resolve));
     t.after(() => { server.close(); db.close(); });
     const base = `http://127.0.0.1:${server.address().port}/api`;
-    async function pedir(ruta, method = 'GET', body, token) {
-        const response = await fetch(base + ruta, { method, headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) }, ...(body && { body: JSON.stringify(body) }) });
-        return { status: response.status, body: await response.json() };
+    async function pedir(ruta, method = 'GET', body, cookie) {
+        const response = await fetch(base + ruta, { method, headers: { 'Content-Type': 'application/json', ...(cookie && { Cookie: cookie }) }, ...(body && { body: JSON.stringify(body) }) });
+        return { status: response.status, body: await response.json(), headers: response.headers };
     }
-    const tokenAdmin = (await pedir('/login', 'POST', { correo: 'admin@example.cl', password: 'clave123' })).body.token;
-    const tokenProf = (await pedir('/login', 'POST', { correo: 'prof@example.cl', password: 'clave123' })).body.token;
+    const tokenAdmin = (await pedir('/login', 'POST', { correo: 'admin@example.cl', password: 'clave123' })).headers.get('set-cookie').split(';')[0];
+    const tokenProf = (await pedir('/login', 'POST', { correo: 'prof@example.cl', password: 'clave123' })).headers.get('set-cookie').split(';')[0];
     const config = { notificacionesCorreo: { modo: 'todos', incluirAdministradores: true } };
     assert.equal((await pedir('/configuracion', 'PUT', config, tokenProf)).status, 403);
     assert.equal((await pedir('/configuracion', 'PUT', { notificacionesCorreo: { modo: 'invalido', incluirAdministradores: true } }, tokenAdmin)).status, 400);

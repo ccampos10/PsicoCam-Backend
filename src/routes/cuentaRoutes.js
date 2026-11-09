@@ -2,7 +2,7 @@ const express = require('express');
 const bcrypt = require('bcrypt');
 const db = require('../config/sqliteConfig');
 const { verificarToken } = require('./authMiddleware');
-const authService = require('../services/authService');
+const { MENSAJE_PASSWORD, esPasswordValida } = require('../utils/passwordPolicy');
 
 const router = express.Router();
 const consultar = (sql, parametros) => new Promise((resolve, reject) => {
@@ -38,7 +38,8 @@ router.patch('/cuenta', async (req, res, next) => {
         const actualizado = await ejecutar('UPDATE Usuario SET nombre = ?, correo = ? WHERE id = ? AND esta_activo = 1',
             [nombre.trim(), correo.trim(), req.cuenta.id]);
         if (!actualizado) return res.status(401).json({ error: 'La cuenta ya no está activa.' });
-        return res.json(await authService.iniciarSesion({ correo: correo.trim(), password: passwordActual }));
+        const cuenta = await consultar('SELECT * FROM Usuario WHERE id = ?', [req.cuenta.id]);
+        return res.json({ usuario: perfil(cuenta) });
     } catch (error) {
         if (error.code === 'SQLITE_CONSTRAINT') return res.status(409).json({ error: 'Ese correo ya está registrado.' });
         return next(error);
@@ -48,14 +49,14 @@ router.patch('/cuenta', async (req, res, next) => {
 router.put('/cuenta/contrasena', async (req, res, next) => {
     try {
         const { passwordActual, passwordNueva } = req.body || {};
-        if (typeof passwordNueva !== 'string' || passwordNueva.trim().length < 6 || Buffer.byteLength(passwordNueva, 'utf8') > 72) {
-            return res.status(400).json({ error: 'La nueva contraseña debe tener al menos 6 caracteres y un máximo de 72 bytes.' });
+        if (!esPasswordValida(passwordNueva)) {
+            return res.status(400).json({ error: MENSAJE_PASSWORD });
         }
         if (typeof passwordActual !== 'string' || !await bcrypt.compare(passwordActual, req.cuenta.password_hash)) {
             return res.status(403).json({ error: 'La contraseña actual no es correcta.' });
         }
         const hash = await bcrypt.hash(passwordNueva, 10);
-        const actualizado = await ejecutar('UPDATE Usuario SET password_hash = ? WHERE id = ? AND esta_activo = 1 AND password_hash = ?',
+        const actualizado = await ejecutar('UPDATE Usuario SET password_hash = ?, token_version = token_version + 1 WHERE id = ? AND esta_activo = 1 AND password_hash = ?',
             [hash, req.cuenta.id, req.cuenta.password_hash]);
         if (!actualizado) return res.status(409).json({ error: 'La cuenta cambió. Vuelve a intentarlo.' });
         return res.json({ mensaje: 'Contraseña actualizada.' });

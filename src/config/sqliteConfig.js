@@ -26,6 +26,20 @@ db.serialize(() => {
             throw error;
         }
     });
+    db.run('ALTER TABLE Usuario ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0', (error) => {
+        if (error && !/duplicate column name: token_version/i.test(error.message)) {
+            throw error;
+        }
+    });
+    db.run(`
+        CREATE TABLE IF NOT EXISTS LoginIntento (
+            clave TEXT PRIMARY KEY,
+            intentos INTEGER NOT NULL DEFAULT 0,
+            bloqueado_hasta TEXT,
+            actualizado_en TEXT NOT NULL
+        )
+    `);
+    db.run('DELETE FROM LoginIntento WHERE actualizado_en < ?', [new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()]);
 });
 
 module.exports = db;

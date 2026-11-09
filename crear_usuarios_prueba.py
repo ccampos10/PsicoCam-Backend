@@ -11,8 +11,8 @@ DB_PATH = os.environ.get("SQLITE_DB_PATH", str(BASE_DIR / "psicocam.sqlite"))
 
 
 def encriptar_password(password: str) -> str:
-    if len(password.strip()) < 6:
-        raise ValueError("La contraseña debe tener al menos 6 caracteres.")
+    if len(password.strip()) < 8 or not any(c.isalpha() for c in password) or not any(c.isdigit() for c in password):
+        raise ValueError("La contraseña debe tener al menos 8 caracteres e incluir una letra y un número.")
     
     password_bytes = password.encode("utf-8")
     salt = bcrypt.gensalt(rounds=SALT_ROUNDS)

@@ -19,6 +19,50 @@ const usuarioRepository = {
             });
         });
     },
+    obtenerIntentoLogin(clave) {
+        return new Promise((resolve, reject) => {
+            db.get('SELECT clave, intentos, bloqueado_hasta, actualizado_en FROM LoginIntento WHERE clave = ?', [clave], (error, fila) => {
+                if (error) return reject(error);
+                resolve(fila || null);
+            });
+        });
+    },
+    registrarIntentoFallido(clave, maxIntentos, bloqueoMs, fecha) {
+        const bloqueadoHasta = new Date(new Date(fecha).getTime() + bloqueoMs).toISOString();
+        return new Promise((resolve, reject) => {
+            db.run(`
+                INSERT INTO LoginIntento (clave, intentos, bloqueado_hasta, actualizado_en)
+                VALUES (?, 1, CASE WHEN 1 >= ? THEN ? ELSE NULL END, ?)
+                ON CONFLICT(clave) DO UPDATE SET
+                    intentos = LoginIntento.intentos + 1,
+                    bloqueado_hasta = CASE WHEN LoginIntento.intentos + 1 >= ? THEN ? ELSE NULL END,
+                    actualizado_en = excluded.actualizado_en
+            `, [clave, maxIntentos, bloqueadoHasta, fecha, maxIntentos, bloqueadoHasta], (error) => {
+                if (error) return reject(error);
+                db.get('SELECT clave, intentos, bloqueado_hasta, actualizado_en FROM LoginIntento WHERE clave = ?', [clave], (errorLectura, fila) => {
+                    if (errorLectura) return reject(errorLectura);
+                    resolve(fila || null);
+                });
+            });
+        });
+    },
+    limpiarIntentosLogin(clave) {
+        return new Promise((resolve, reject) => {
+            db.run('DELETE FROM LoginIntento WHERE clave = ?', [clave], function (error) {
+                if (error) return reject(error);
+                resolve(this.changes);
+            });
+        });
+    },
+    incrementarTokenVersion(id) {
+        return new Promise((resolve, reject) => {
+            db.run('UPDATE Usuario SET token_version = token_version + 1 WHERE id = ? AND esta_activo = 1', [id], function (error) {
+                if (error) return reject(error);
+                resolve(this.changes);
+            });
+        });
+    },
+
     actualizarUsuario(id, campos) {
         return new Promise((resolve, reject) => {
             const nombres = Object.keys(campos);
@@ -106,7 +150,7 @@ const usuarioRepository = {
     obtenerPorCorreoParaLogin(correo) {
         return new Promise((resolve, reject) => {
             const sql = `
-                SELECT id, correo, nombre, password_hash, rol, esta_activo
+                SELECT id, correo, nombre, password_hash, rol, esta_activo, token_version
                 FROM Usuario
                 WHERE correo = ? COLLATE NOCASE
             `;
@@ -122,7 +166,7 @@ const usuarioRepository = {
     obtenerPorId(id) {
         return new Promise((resolve, reject) => {
             const sql = `
-                SELECT id, correo, nombre, rol, esta_activo, ultimo_acceso
+                SELECT id, correo, nombre, rol, esta_activo, ultimo_acceso, token_version
                 FROM Usuario
                 WHERE id = ?
             `;

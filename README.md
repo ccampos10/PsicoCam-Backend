@@ -91,6 +91,8 @@ Esta separación impide que los controladores escriban consultas directamente a 
 
 El acceso se controla con tokens JWT, firmados con `JWT_SECRET` y con una duración definida por `JWT_EXPIRES_IN` (8 horas por defecto). Las contraseñas se almacenan como hash (bcrypt).
 
+`JWT_SECRET` es obligatorio y debe tener al menos 32 caracteres; si falta o es inválido, el backend no arranca. Para generarlo: `openssl rand -hex 32`.
+
 1. El usuario inicia sesión con `POST /login` y recibe un token.
 2. En las peticiones a rutas protegidas, el token se envía en el encabezado `Authorization: Bearer <token>`.
 3. `verificarToken` valida el token. Si falta, tiene un formato inválido, no es válido o expiró, responde **401**.
@@ -238,6 +240,7 @@ Las variables de entorno asociadas a las bases de datos deben definirse en el ar
 
 - `SQLITE_DB_PATH`: Ruta opcional al archivo SQLite (por defecto: `psicocam.sqlite` en la raíz).
 - `MONGO_URI`: URI de conexión a la instancia de MongoDB (por defecto: `mongodb://127.0.0.1:27017/psicocam`).
+- `JWT_SECRET`: Obligatorio, mínimo 32 caracteres. El arranque falla si no está definido.
 
 ---
 
@@ -299,9 +302,9 @@ Después de modificar el frontend hay que volver a compilarlo; el backend sirve 
 | `/resources/assets/imagen.png` | Imágenes importadas por el frontend. |
 | `/resources/favicon.svg` | Archivos públicos del frontend. |
 
-## API temporal para integración del frontend
+## API para integración del frontend
 
-Mientras se incorpora la base de datos, el backend expone `/api/sesion`, `/api/bitacora`, `/api/alertas` y `/api/configuracion` con datos en memoria. Para probar el login se creo estas credenciales `admin@psicocam.cl` / `admin123` o `juan.perez@psicocam.cl` / `usuario123`. Estos usuarios, contraseñas y cambios desaparecen al reiniciar el servidor y deben reemplazarse por persistencia y hash de contraseñas antes de producción.
+La API real se expone bajo `/api`. Para crear cuentas de prueba usa `crear_usuarios_prueba.py` o define `SEED_DEV_ADMIN=true` junto con `DEV_ADMIN_EMAIL` y un `DEV_ADMIN_PASSWORD` que cumpla la política (mínimo 8 caracteres, con letra y número). No se crean cuentas con contraseñas por defecto.
 
 ## Recursos estáticos en /resources
 
