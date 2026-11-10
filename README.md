@@ -340,3 +340,8 @@ La API devuelve a cada supervisor únicamente las alertas cuyo `correo_destino` 
 El detalle de una alerta ajena responde 404 sin revelar sus datos. La bitácora general excluye los eventos vinculados a alertas ajenas y protege también su consulta por identificador; los eventos generales sin alerta conservan su visibilidad. Esta regla se aplica con MongoDB y con el repositorio en memoria.
 
 Verificación: `node --test` pasa 17 pruebas, incluidas seis comprobaciones de aislamiento en `tests/visibilidadAlertas.test.js`. Además, se comprobaron 20 casos en Chrome con API real, SQLite y MongoDB exclusivos de QA: listados, dashboard, historial, campana y acceso directo con dos supervisores y un administrador.
+
+
+## Demo gratuita en Render
+
+La configuración y los pasos están en [docs/RENDER-DEMO.md](docs/RENDER-DEMO.md). La demo utiliza SQLite temporal con recreación de la cuenta administradora, MongoDB Atlas para los datos de monitoreo y la interfaz compilada de main incluida en frontend-dist. Los usuarios de prueba pueden perderse al reiniciar o redesplegar Render. Las credenciales se configuran como variables del servicio.
