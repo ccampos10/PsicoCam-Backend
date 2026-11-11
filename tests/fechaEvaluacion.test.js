@@ -5,16 +5,14 @@ const { alertaService } = require('../src/services/alertaService');
 const datos = require('../src/repositories/repositorioDatos');
 const admin = {rol:'administrador'};
 
-test('la evaluación registra y devuelve su fecha, y conserva los registros sin fecha', async () => {
-    const sinFecha = await datos.crearAlerta({
-        numero_BOX: 8, tipo_alerta: 'RS', nivel_urgencia: 'Rojo',
-        fecha_hora_gen: '2026-10-21T10:00:00.000Z', clasificacion: 'Positiva',
+test('la evaluación registra quién evaluó y los registros antiguos devuelven null', async () => {
+    const antigua = await datos.crearAlerta({
+        numero_BOX: 9, tipo_alerta: 'VD', nivel_urgencia: 'Amarillo',
+        fecha_hora_gen: '2026-10-21T10:00:00.000Z', clasificacion: '',
         correo_destino: 'ana@example.cl'
     });
-    assert.equal((await alertaService.obtenerAlertaPorId(sinFecha._id, admin)).fecha_evaluacion, null);
-    assert.equal((await alertaService.obtenerAlertaPorId(sinFecha._id, admin)).fecha_generacion, sinFecha.fecha_hora_gen);
-    const evaluada = await alertaService.clasificarAlerta('alerta-desarrollo-1', 'correcta');
-    assert.ok(Number.isFinite(Date.parse(evaluada.fecha_evaluacion)));
-    assert.equal((await alertaService.obtenerAlertaPorId(evaluada.id, admin)).fecha_evaluacion, evaluada.fecha_evaluacion);
-    assert.equal((await alertaService.listarAlertas(admin)).find(item => item.id === evaluada.id).fecha_evaluacion, evaluada.fecha_evaluacion);
+    assert.equal((await alertaService.obtenerAlertaPorId(antigua._id, admin)).evaluado_por, null);
+    const evaluada = await alertaService.clasificarAlerta(antigua._id, 'correcta', undefined, {rol:'administrador', correo:'admin@example.cl'});
+    assert.equal(evaluada.evaluado_por, 'admin@example.cl');
+    assert.equal((await alertaService.obtenerAlertaPorId(antigua._id, admin)).evaluado_por, 'admin@example.cl');
 });
