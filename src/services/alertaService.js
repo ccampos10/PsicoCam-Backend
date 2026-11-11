@@ -43,6 +43,11 @@ const alertaService = {
     const actualizada = await mongoRepository.clasificarAlerta(id, clasificacion, new Date().toISOString(), notasClinicas, usuario?.correo ?? '');
     return actualizada ? formatearAlerta(actualizada, usuario) : null;
   },
+
+  // SCRUM-778 y SCRUM-779: Crear alerta en la base de datos MongoDB
+  async crearAlerta(datosAlerta) {
+    return await mongoRepository.crearAlerta(datosAlerta);
+  },
 };
 
 module.exports = { alertaService };

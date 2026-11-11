@@ -258,7 +258,7 @@ El backend entrega el frontend compilado (SPA de React). Las peticiones se resue
 2. **Archivos estáticos** de la compilación (JavaScript, CSS, imágenes y fuentes), publicados bajo `/resources` y también desde la raíz.
 3. **Cualquier otra ruta GET:** responde con el `index.html` del frontend, lo que permite entrar directamente a una ruta interna de React Router.
 
-Por defecto, el backend busca la compilación en `../PsicoCam-web/dist`, relativo a la carpeta donde está `index.js`. No depende del directorio desde el cual se ejecute Node.js.
+Por defecto, el backend busca la compilación en `./frontend-dist`, relativo a la carpeta donde está `index.js`. No depende del directorio desde el cual se ejecute Node.js.
 
 ### Pasos
 
@@ -269,7 +269,7 @@ Por defecto, el backend busca la compilación en `../PsicoCam-web/dist`, relativ
    npm run build
    ```
 
-   Vite genera la carpeta `dist`. No se debe servir el `index.html` del código fuente. La configuración de `PsicoCam-web` usa `base: /resources/` al compilar, de modo que el HTML y los recursos apunten al prefijo correcto (en desarrollo se mantiene `/`).
+   Vite genera la carpeta `dist`. Copiar su contenido dentro de `PsicoCam-Backend/frontend-dist` (debe quedar `frontend-dist/index.html`). No se debe servir el `index.html` del código fuente. La configuración de `PsicoCam-web` usa `base: /resources/` al compilar, de modo que el HTML y los recursos apunten al prefijo correcto (en desarrollo se mantiene `/`).
 
 2. En este repositorio, instalar las dependencias e iniciar el servidor:
 
@@ -289,7 +289,7 @@ $env:FRONTEND_DIST = 'C:\ruta\al\frontend\dist'
 npm start
 ```
 
-Después de modificar el frontend hay que volver a compilarlo; el backend sirve lo que existe en esa carpeta.
+Después de modificar el frontend hay que volver a compilarlo y actualizar `frontend-dist`; el backend sirve lo que existe en esa carpeta. Para trabajar con la compilación del repositorio vecino sin copiarla, usar `FRONTEND_DIST=../PsicoCam-web/dist`. En Render se puede usar `FRONTEND_DIST=./frontend-dist`; si se deja vacío, esa es también la ruta predeterminada.
 
 ### Recursos estáticos en `/resources`
 
