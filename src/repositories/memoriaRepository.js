@@ -46,12 +46,13 @@ const memoriaRepository = {
         return alerta;
     },
 
-    async clasificarAlerta(id, clasificacion, fecha_hora_clas = new Date().toISOString(), notasClinicas) {
+    async clasificarAlerta(id, clasificacion, fecha_hora_clas = new Date().toISOString(), notasClinicas, evaluadoPor) {
         const alerta = await this.obtenerAlertaPorId(id);
         if (!alerta) return null;
         alerta.clasificacion = clasificacion;
         alerta.fecha_hora_clas = fecha_hora_clas;
         if (notasClinicas !== undefined) alerta.notas_clinicas = notasClinicas;
+        if (evaluadoPor !== undefined) alerta.evaluado_por = evaluadoPor;
         return alerta;
     },
 
