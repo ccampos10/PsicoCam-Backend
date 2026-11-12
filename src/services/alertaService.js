@@ -19,6 +19,7 @@ function formatearAlerta(alertaMongo, usuario) {
     fecha_generacion: alertaMongo.fecha_hora_gen,
     estado_evaluacion: alertaMongo.clasificacion ? MAPA_ESTADO[alertaMongo.clasificacion] : "neutro",
     fecha_evaluacion: alertaMongo.fecha_hora_clas || null,
+    evaluado_por: alertaMongo.evaluado_por || null,
     supervisor: alertaMongo.correo_destino,
     ...(usuario && {puede_evaluar:autorizado}),
     ...(autorizado && {notas_clinicas:alertaMongo.notas_clinicas || ''}),
@@ -39,8 +40,13 @@ const alertaService = {
   async clasificarAlerta(id, nuevoEstadoEvaluacion, notasClinicas, usuario) {
     const clasificacion = MAPA_ESTADO_INVERSO[nuevoEstadoEvaluacion];
     if (!clasificacion) return { error: "estado_invalido" };
-    const actualizada = await mongoRepository.clasificarAlerta(id, clasificacion, new Date().toISOString(), notasClinicas);
+    const actualizada = await mongoRepository.clasificarAlerta(id, clasificacion, new Date().toISOString(), notasClinicas, usuario?.correo ?? '');
     return actualizada ? formatearAlerta(actualizada, usuario) : null;
+  },
+
+  // SCRUM-778 y SCRUM-779: Crear alerta en la base de datos MongoDB
+  async crearAlerta(datosAlerta) {
+    return await mongoRepository.crearAlerta(datosAlerta);
   },
 };
 

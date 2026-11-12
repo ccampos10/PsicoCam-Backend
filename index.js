@@ -28,7 +28,7 @@ app.use(helmet({
 }));
 const PORT = process.env.PORT || 3000;
 const HOST = process.env.HOST || '127.0.0.1';
-const carpetaFrontend = path.resolve(__dirname, process.env.FRONTEND_DIST || '../PsicoCam-web/dist');
+const carpetaFrontend = path.resolve(__dirname, process.env.FRONTEND_DIST || './frontend-dist');
 const usarDatosEnMemoria = process.env.USE_IN_MEMORY_DATA === 'true';
 
 const trustProxy = process.env.TRUST_PROXY;

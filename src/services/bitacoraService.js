@@ -33,6 +33,13 @@ function formatearRegistro(registroMongo) {
 }
 
 const bitacoraService = {
+  async crearRegistro({ fecha_hora, usuario, clasificacion, accion, detalle, alerta = null }) {
+    const registro = await mongoRepository.crearRegistroBitacora({
+      fecha_hora, usuario, clasificacion, accion, detalle, alerta,
+    });
+    return formatearRegistro(registro.toObject ? registro.toObject() : registro);
+  },
+
   async listarRegistros(usuario) {
     if (!usuario || !['administrador', 'supervisor'].includes(usuario.rol)) return [];
     const registros = await mongoRepository.obtenerBitacora();

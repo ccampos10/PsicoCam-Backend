@@ -58,6 +58,7 @@ const AlertaSchema = new Schema(
         },
         correo_destino: { type: String, required: true },
         fecha_hora_clas: { type: String, default: '' },
+        evaluado_por: { type: String, default: '' },
         notas_clinicas: { type: String, default: '', maxlength: 5000 },
         conversacion: {
             type: [ConversacionSchema],
@@ -116,10 +117,10 @@ const mongoRepository = {
         return await nuevaAlerta.save();
     },
 
-    async clasificarAlerta(id, clasificacion, fecha_hora_clas = new Date().toISOString(), notasClinicas) {
+    async clasificarAlerta(id, clasificacion, fecha_hora_clas = new Date().toISOString(), notasClinicas, evaluadoPor) {
         return await Alertas.findByIdAndUpdate(
             id,
-            { $set: { clasificacion, fecha_hora_clas, ...(notasClinicas !== undefined && { notas_clinicas: notasClinicas }) } },
+            { $set: { clasificacion, fecha_hora_clas, ...(notasClinicas !== undefined && { notas_clinicas: notasClinicas }), ...(evaluadoPor !== undefined && { evaluado_por: evaluadoPor }) } },
             { returnDocument: 'after', runValidators: true }
         ).lean();
     },

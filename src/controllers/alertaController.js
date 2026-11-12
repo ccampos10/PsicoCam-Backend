@@ -3,11 +3,13 @@ const {bitacoraService} = require('../services/bitacoraService');
 const repo = require('../repositories/repositorioDatos');
 const {puedeGestionarAlerta} = require('../utils/permisosAlerta');
 const responderError = (res,codigo,error)=>res.status(codigo).json({error,codigo,mensaje:error});
+
 async function listarAlertas(req,res) {
   res.set('Cache-Control','no-store');
   try {res.json(await alertaService.listarAlertas(req.usuario));}
   catch {responderError(res,500,'Error al obtener las alertas');}
 }
+
 async function obtenerAlertaPorId(req,res) {
   res.set('Cache-Control','no-store');
   const id=req.query.id;
@@ -15,6 +17,7 @@ async function obtenerAlertaPorId(req,res) {
   try {const alerta=await alertaService.obtenerAlertaPorId(id,req.usuario);return alerta?res.json(alerta):responderError(res,404,'Alerta no encontrada');}
   catch(e){return responderError(res,e.name==='CastError'?404:500,e.name==='CastError'?'Alerta no encontrada':'Error al obtener la alerta');}
 }
+
 async function clasificarAlerta(req,res) {
   res.set('Cache-Control','no-store');
   const id=req.params.id||req.query.id;
@@ -33,6 +36,7 @@ async function clasificarAlerta(req,res) {
     return res.json(resultado);
   } catch(e){return responderError(res,e.name==='CastError'?404:500,e.name==='CastError'?'Alerta no encontrada':'Error al clasificar la alerta');}
 }
+
 async function obtenerAuditoriaAlerta(req,res) {
   res.set('Cache-Control','no-store');
   const id=req.query.id;
@@ -44,4 +48,35 @@ async function obtenerAuditoriaAlerta(req,res) {
     return res.json(await bitacoraService.listarRegistrosPorAlerta(id));
   }catch(e){return responderError(res,e.name==='CastError'?404:500,e.name==='CastError'?'Alerta no encontrada':'No se pudo obtener la auditoría de la alerta.');}
 }
-module.exports={listarAlertas,obtenerAlertaPorId,clasificarAlerta,obtenerAuditoriaAlerta};
+
+// SCRUM-776 y SCRUM-777: Función crearAlerta con validación de payload
+async function crearAlerta(req, res) {
+  res.set('Cache-Control', 'no-store');
+  const { numero_BOX, tipo_alerta, nivel_urgencia, fecha_hora_gen, correo_destino } = req.body || {};
+
+  if (
+    typeof numero_BOX !== 'number' ||
+    !Number.isInteger(numero_BOX) ||
+    typeof tipo_alerta !== 'string' || !tipo_alerta.trim() ||
+    typeof nivel_urgencia !== 'string' || !nivel_urgencia.trim() ||
+    typeof fecha_hora_gen !== 'string' || !fecha_hora_gen.trim() ||
+    typeof correo_destino !== 'string' || !correo_destino.trim()
+  ) {
+    return responderError(res, 400, 'Datos de la alerta incompletos o con formato inválido');
+  }
+
+  try {
+    const nuevaAlerta = await alertaService.crearAlerta(req.body);
+    return res.status(201).json(nuevaAlerta);
+  } catch (error) {
+    return responderError(res, 500, error.message || 'Error al crear la alerta');
+  }
+}
+
+module.exports = {
+  listarAlertas,
+  obtenerAlertaPorId,
+  clasificarAlerta,
+  obtenerAuditoriaAlerta,
+  crearAlerta, // SCRUM-776 exportada
+};
