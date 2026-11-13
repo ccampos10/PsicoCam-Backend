@@ -1,7 +1,0 @@
-{
-    "repository":  "ccampos10/PsicoCam-web",
-    "branch":  "main",
-    "commit":  "d008f8b4dea51ae9a8412c27bdbc703d97695525",
-    "command":  "npm ci \u0026\u0026 npm run build",
-    "purpose":  "Interfaz compilada para demo Render con API del mismo origen"
-}
