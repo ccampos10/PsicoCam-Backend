@@ -3,11 +3,13 @@ const {bitacoraService} = require('../services/bitacoraService');
 const repo = require('../repositories/repositorioDatos');
 const {puedeGestionarAlerta} = require('../utils/permisosAlerta');
 const responderError = (res,codigo,error)=>res.status(codigo).json({error,codigo,mensaje:error});
+
 async function listarAlertas(req,res) {
   res.set('Cache-Control','no-store');
   try {res.json(await alertaService.listarAlertas(req.usuario));}
   catch {responderError(res,500,'Error al obtener las alertas');}
 }
+
 async function obtenerAlertaPorId(req,res) {
   res.set('Cache-Control','no-store');
   const id=req.query.id;
@@ -15,6 +17,7 @@ async function obtenerAlertaPorId(req,res) {
   try {const alerta=await alertaService.obtenerAlertaPorId(id,req.usuario);return alerta?res.json(alerta):responderError(res,404,'Alerta no encontrada');}
   catch(e){return responderError(res,e.name==='CastError'?404:500,e.name==='CastError'?'Alerta no encontrada':'Error al obtener la alerta');}
 }
+
 async function clasificarAlerta(req,res) {
   res.set('Cache-Control','no-store');
   const id=req.params.id||req.query.id;
@@ -33,6 +36,7 @@ async function clasificarAlerta(req,res) {
     return res.json(resultado);
   } catch(e){return responderError(res,e.name==='CastError'?404:500,e.name==='CastError'?'Alerta no encontrada':'Error al clasificar la alerta');}
 }
+
 async function obtenerAuditoriaAlerta(req,res) {
   res.set('Cache-Control','no-store');
   const id=req.query.id;
@@ -44,9 +48,6 @@ async function obtenerAuditoriaAlerta(req,res) {
     return res.json(await bitacoraService.listarRegistrosPorAlerta(id));
   }catch(e){return responderError(res,e.name==='CastError'?404:500,e.name==='CastError'?'Alerta no encontrada':'No se pudo obtener la auditoría de la alerta.');}
 }
-<<<<<<< Updated upstream
-module.exports={listarAlertas,obtenerAlertaPorId,clasificarAlerta,obtenerAuditoriaAlerta};
-=======
 
 async function crearAlerta(req, res) {
   res.set('Cache-Control', 'no-store');
@@ -78,4 +79,3 @@ module.exports = {
   obtenerAuditoriaAlerta,
   crearAlerta,
 };
->>>>>>> Stashed changes
