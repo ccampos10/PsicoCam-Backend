@@ -42,6 +42,13 @@ const alertaService = {
     const actualizada = await mongoRepository.clasificarAlerta(id, clasificacion, new Date().toISOString(), notasClinicas);
     return actualizada ? formatearAlerta(actualizada, usuario) : null;
   },
+<<<<<<< Updated upstream
+=======
+
+  async crearAlerta(datosAlerta) {
+    return await mongoRepository.crearAlerta(datosAlerta);
+  },
+>>>>>>> Stashed changes
 };
 
 module.exports = { alertaService };

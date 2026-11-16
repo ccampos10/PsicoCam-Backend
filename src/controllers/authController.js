@@ -9,7 +9,6 @@ const mensajeError = (error) => {
     return 'Error interno al procesar la solicitud de autenticación.';
 };
 
-// SCRUM-540: controlador de ruta POST /api/login
 const authController = {
     async cerrarSesion(req, res) {
         try {

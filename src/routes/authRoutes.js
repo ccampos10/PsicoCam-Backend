@@ -16,7 +16,6 @@ const loginLimiter = rateLimit({
     })
 });
 
-// SCRUM-540: controlador de ruta POST /api/login
 router.post('/login', loginLimiter, authController.iniciarSesion);
 router.post('/logout', verificarToken, authController.cerrarSesion);
 

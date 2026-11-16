@@ -7,7 +7,7 @@ const obtenerIdToken = (req) => {
     return payload.id || payload.sub || payload.usuarioId || null;
 };
 
-// Verifica que la cuenta autenticada exista, esté activa y tenga rol 'administrador'
+// Solo permite administradores activos.
 const requireAdmin = async (req, res, next) => {
     const payload = req.usuario || {};
 

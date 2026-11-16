@@ -146,7 +146,6 @@ const usuarioRepository = {
         });
     },
 
-    // SCRUM-541: consulta de búsqueda de la cuenta por correo en la tabla Usuario
     obtenerPorCorreoParaLogin(correo) {
         return new Promise((resolve, reject) => {
             const sql = `

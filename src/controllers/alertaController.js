@@ -44,4 +44,38 @@ async function obtenerAuditoriaAlerta(req,res) {
     return res.json(await bitacoraService.listarRegistrosPorAlerta(id));
   }catch(e){return responderError(res,e.name==='CastError'?404:500,e.name==='CastError'?'Alerta no encontrada':'No se pudo obtener la auditoría de la alerta.');}
 }
+<<<<<<< Updated upstream
 module.exports={listarAlertas,obtenerAlertaPorId,clasificarAlerta,obtenerAuditoriaAlerta};
+=======
+
+async function crearAlerta(req, res) {
+  res.set('Cache-Control', 'no-store');
+  const { numero_BOX, tipo_alerta, nivel_urgencia, fecha_hora_gen, correo_destino } = req.body || {};
+
+  if (
+    typeof numero_BOX !== 'number' ||
+    !Number.isInteger(numero_BOX) ||
+    typeof tipo_alerta !== 'string' || !tipo_alerta.trim() ||
+    typeof nivel_urgencia !== 'string' || !nivel_urgencia.trim() ||
+    typeof fecha_hora_gen !== 'string' || !fecha_hora_gen.trim() ||
+    typeof correo_destino !== 'string' || !correo_destino.trim()
+  ) {
+    return responderError(res, 400, 'Datos de la alerta incompletos o con formato inválido');
+  }
+
+  try {
+    const nuevaAlerta = await alertaService.crearAlerta(req.body);
+    return res.status(201).json(nuevaAlerta);
+  } catch (error) {
+    return responderError(res, 500, error.message || 'Error al crear la alerta');
+  }
+}
+
+module.exports = {
+  listarAlertas,
+  obtenerAlertaPorId,
+  clasificarAlerta,
+  obtenerAuditoriaAlerta,
+  crearAlerta,
+};
+>>>>>>> Stashed changes

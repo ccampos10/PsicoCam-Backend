@@ -48,8 +48,6 @@ const claveIntento = (correo, ip) => crypto
     .update(`${correo.trim().toLowerCase()}|${ip || 'sin-ip'}`)
     .digest('hex');
 
-// SCRUM-542: librería criptográfica para contrastar contraseña
-// SCRUM-543: ensamblar y devolver el JWT al cliente tras validar la sesión
 const authService = {
     ErrorValidacion,
 
