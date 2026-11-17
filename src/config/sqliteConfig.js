@@ -10,6 +10,7 @@ const db = new sqlite3.Database(DB_PATH, (err) => {
 });
 
 db.serialize(() => {
+    db.run('PRAGMA foreign_keys = ON');
     db.run(`
         CREATE TABLE IF NOT EXISTS Usuario (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -39,7 +40,17 @@ db.serialize(() => {
             actualizado_en TEXT NOT NULL
         )
     `);
+    db.run(`
+        CREATE TABLE IF NOT EXISTS RestablecimientoPassword (
+            usuario_id INTEGER PRIMARY KEY,
+            token_hash TEXT UNIQUE NOT NULL,
+            expira_en TEXT NOT NULL,
+            creado_en TEXT NOT NULL,
+            FOREIGN KEY (usuario_id) REFERENCES Usuario(id) ON DELETE CASCADE
+        )
+    `);
     db.run('DELETE FROM LoginIntento WHERE actualizado_en < ?', [new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()]);
+    db.run('DELETE FROM RestablecimientoPassword WHERE expira_en <= ?', [new Date().toISOString()]);
 });
 
 module.exports = db;
