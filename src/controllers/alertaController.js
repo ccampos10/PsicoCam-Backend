@@ -49,7 +49,6 @@ async function obtenerAuditoriaAlerta(req,res) {
   }catch(e){return responderError(res,e.name==='CastError'?404:500,e.name==='CastError'?'Alerta no encontrada':'No se pudo obtener la auditoría de la alerta.');}
 }
 
-// SCRUM-776 y SCRUM-777: Función crearAlerta con validación de payload
 async function crearAlerta(req, res) {
   res.set('Cache-Control', 'no-store');
   const { numero_BOX, tipo_alerta, nivel_urgencia, fecha_hora_gen, correo_destino } = req.body || {};
@@ -78,5 +77,5 @@ module.exports = {
   obtenerAlertaPorId,
   clasificarAlerta,
   obtenerAuditoriaAlerta,
-  crearAlerta, // SCRUM-776 exportada
+  crearAlerta,
 };

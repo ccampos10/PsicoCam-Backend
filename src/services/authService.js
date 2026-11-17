@@ -4,9 +4,25 @@ const jwt = require('jsonwebtoken');
 const usuarioRepository = require('../repositories/usuarioRepository');
 const { JWT_SECRET, JWT_EXPIRES_IN } = require('../config/jwtConfig');
 const { MAX_INTENTOS, BLOQUEO_MS, VENTANA_MS } = require('../config/loginConfig');
+const { MENSAJE_PASSWORD, esPasswordValida } = require('../utils/passwordPolicy');
+const correoService = require('./correoService');
 
 const SALT_ROUNDS = 10;
 const FORMATO_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MENSAJE_SOLICITUD = 'Si el correo corresponde a una cuenta activa, recibirás un enlace para restablecer tu contraseña.';
+
+const minutosVigencia = () => {
+    const valor = Number(process.env.PASSWORD_RESET_TTL_MINUTES || 30);
+    return Number.isInteger(valor) && valor >= 5 && valor <= 1440 ? valor : 30;
+};
+
+const urlPublica = () => {
+    const valor = (process.env.APP_PUBLIC_URL || 'http://localhost:5173').trim().replace(/\/+$/, '');
+    let url;
+    try { url = new URL(valor); } catch { throw new Error('APP_PUBLIC_URL no es una URL valida.'); }
+    if (!['http:', 'https:'].includes(url.protocol)) throw new Error('APP_PUBLIC_URL debe usar HTTP o HTTPS.');
+    return url.toString().replace(/\/$/, '');
+};
 
 const HASH_SENUelo = bcrypt.hashSync('psicocam_sin_usuario', SALT_ROUNDS);
 
@@ -48,10 +64,59 @@ const claveIntento = (correo, ip) => crypto
     .update(`${correo.trim().toLowerCase()}|${ip || 'sin-ip'}`)
     .digest('hex');
 
-// SCRUM-542: librería criptográfica para contrastar contraseña
-// SCRUM-543: ensamblar y devolver el JWT al cliente tras validar la sesión
 const authService = {
     ErrorValidacion,
+
+    async solicitarRestablecimiento(datos) {
+        if (!esObjeto(datos)) throw new ErrorValidacion('El cuerpo de la petición debe ser un JSON.');
+        const correo = normalizarTexto(datos.correo)?.toLowerCase();
+        if (!correo || !FORMATO_CORREO.test(correo)) {
+            throw new ErrorValidacion('Ingresa un correo electrónico válido.');
+        }
+
+        const basePublica = urlPublica();
+        const usuario = await usuarioRepository.obtenerPorCorreo(correo);
+        if (usuario?.esta_activo) {
+            const token = crypto.randomBytes(32).toString('hex');
+            const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+            const vigencia = minutosVigencia();
+            const creadoEn = new Date();
+            const expiraEn = new Date(creadoEn.getTime() + vigencia * 60 * 1000);
+            await usuarioRepository.guardarTokenRestablecimiento(
+                usuario.id, tokenHash, expiraEn.toISOString(), creadoEn.toISOString()
+            );
+            const enlace = `${basePublica}/restablecer-contrasena?token=${encodeURIComponent(token)}`;
+            try {
+                await correoService.enviarRestablecimiento({
+                    correo: usuario.correo,
+                    nombre: usuario.nombre,
+                    enlace,
+                    minutosVigencia: vigencia
+                });
+            } catch (error) {
+                console.error('No se pudo enviar el correo de restablecimiento:', error.message);
+            }
+        }
+        return { mensaje: MENSAJE_SOLICITUD };
+    },
+
+    async restablecerPassword(datos) {
+        if (!esObjeto(datos)) throw new ErrorValidacion('El cuerpo de la petición debe ser un JSON.');
+        const token = normalizarTexto(datos.token);
+        const password = datos.password;
+        if (typeof token !== 'string' || !/^[a-f0-9]{64}$/i.test(token)) {
+            throw new ErrorValidacion('El enlace no es válido o ha expirado.');
+        }
+        if (!esPasswordValida(password)) throw new ErrorValidacion(MENSAJE_PASSWORD);
+
+        const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+        const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
+        const cambios = await usuarioRepository.consumirTokenRestablecimiento(
+            tokenHash, passwordHash, new Date().toISOString()
+        );
+        if (!cambios) throw new ErrorValidacion('El enlace no es válido o ha expirado.');
+        return { mensaje: 'Tu contraseña fue restablecida. Ya puedes iniciar sesión.' };
+    },
 
     async cerrarSesion(id) {
         const cambios = await usuarioRepository.incrementarTokenVersion(id);

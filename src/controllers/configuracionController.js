@@ -9,7 +9,6 @@ const mensajeError = (error) => {
 };
 
 const configuracionController = {
-    // SCRUM-400 / SCRUM-461, SCRUM-462, SCRUM-463, SCRUM-464, SCRUM-465
     async obtenerConfiguracion(req, res) {
         try {
             const horaOperacion = await mongoRepository.obtenerHoraOperacion();
@@ -26,7 +25,6 @@ const configuracionController = {
         }
     },
 
-    // SCRUM-401 / SCRUM-466, SCRUM-467, SCRUM-468, SCRUM-469
     async actualizarConfiguracion(req, res) {
         try {
             const { horaOperacion, contactoRespaldo, notificacionesCorreo } = req.body || {};

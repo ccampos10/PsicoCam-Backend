@@ -27,7 +27,6 @@ class ErrorDuplicado extends Error {
 
 const esObjeto = (valor) => typeof valor === 'object' && valor !== null && !Array.isArray(valor);
 
-// Elimina cualquier hash o credencial antes de armar la respuesta
 const sanitizarUsuario = (usuario) => {
     if (!usuario) return null;
 

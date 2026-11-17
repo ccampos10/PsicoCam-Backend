@@ -11,6 +11,69 @@ const formatearUsuario = (fila) => {
 };
 
 const usuarioRepository = {
+    guardarTokenRestablecimiento(usuarioId, tokenHash, expiraEn, creadoEn) {
+        return new Promise((resolve, reject) => {
+            db.run(`
+                INSERT INTO RestablecimientoPassword (usuario_id, token_hash, expira_en, creado_en)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(usuario_id) DO UPDATE SET
+                    token_hash = excluded.token_hash,
+                    expira_en = excluded.expira_en,
+                    creado_en = excluded.creado_en
+            `, [usuarioId, tokenHash, expiraEn, creadoEn], function (error) {
+                if (error) return reject(error);
+                resolve(this.changes);
+            });
+        });
+    },
+
+    consumirTokenRestablecimiento(tokenHash, nuevoPasswordHash, ahora) {
+        return new Promise((resolve, reject) => {
+            let terminado = false;
+            const fallar = (error) => {
+                if (terminado) return;
+                terminado = true;
+                db.run('ROLLBACK', () => reject(error));
+            };
+
+            db.serialize(() => {
+                db.run('BEGIN IMMEDIATE', (errorInicio) => {
+                    if (errorInicio) return fallar(errorInicio);
+                    db.get(`
+                        SELECT r.usuario_id
+                        FROM RestablecimientoPassword r
+                        INNER JOIN Usuario u ON u.id = r.usuario_id
+                        WHERE r.token_hash = ? AND r.expira_en > ? AND u.esta_activo = 1
+                    `, [tokenHash, ahora], (errorLectura, fila) => {
+                        if (errorLectura) return fallar(errorLectura);
+                        if (!fila) {
+                            return db.run('ROLLBACK', () => {
+                                terminado = true;
+                                resolve(0);
+                            });
+                        }
+                        db.run(`
+                            UPDATE Usuario
+                            SET password_hash = ?, token_version = token_version + 1
+                            WHERE id = ? AND esta_activo = 1
+                        `, [nuevoPasswordHash, fila.usuario_id], function (errorActualizacion) {
+                            if (errorActualizacion) return fallar(errorActualizacion);
+                            const cambios = this.changes;
+                            db.run('DELETE FROM RestablecimientoPassword WHERE usuario_id = ?', [fila.usuario_id], (errorBorrado) => {
+                                if (errorBorrado) return fallar(errorBorrado);
+                                db.run('COMMIT', (errorCommit) => {
+                                    if (errorCommit) return fallar(errorCommit);
+                                    terminado = true;
+                                    resolve(cambios);
+                                });
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    },
+
     registrarUltimoAcceso(id, fecha) {
         return new Promise((resolve, reject) => {
             db.run('UPDATE Usuario SET ultimo_acceso = ? WHERE id = ? AND esta_activo = 1', [fecha, id], function (error) {
@@ -146,7 +209,6 @@ const usuarioRepository = {
         });
     },
 
-    // SCRUM-541: consulta de búsqueda de la cuenta por correo en la tabla Usuario
     obtenerPorCorreoParaLogin(correo) {
         return new Promise((resolve, reject) => {
             const sql = `
