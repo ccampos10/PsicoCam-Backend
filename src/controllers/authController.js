@@ -10,6 +10,22 @@ const mensajeError = (error) => {
 };
 
 const authController = {
+    async solicitarRestablecimiento(req, res) {
+        try {
+            return res.status(200).json(await authService.solicitarRestablecimiento(req.body));
+        } catch (error) {
+            return res.status(error.status || 500).json({ error: mensajeError(error) });
+        }
+    },
+
+    async restablecerPassword(req, res) {
+        try {
+            return res.status(200).json(await authService.restablecerPassword(req.body));
+        } catch (error) {
+            return res.status(error.status || 500).json({ error: mensajeError(error) });
+        }
+    },
+
     async cerrarSesion(req, res) {
         try {
             await authService.cerrarSesion(req.usuario.id);

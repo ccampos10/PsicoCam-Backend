@@ -16,7 +16,19 @@ const loginLimiter = rateLimit({
     })
 });
 
+const restablecimientoLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 5,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    handler: (req, res) => res.status(429).json({
+        error: 'Demasiadas solicitudes. Intente nuevamente más tarde.'
+    })
+});
+
 router.post('/login', loginLimiter, authController.iniciarSesion);
+router.post('/recuperar-contrasena', restablecimientoLimiter, authController.solicitarRestablecimiento);
+router.post('/restablecer-contrasena', restablecimientoLimiter, authController.restablecerPassword);
 router.post('/logout', verificarToken, authController.cerrarSesion);
 
 module.exports = router;
