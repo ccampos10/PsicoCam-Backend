@@ -37,6 +37,16 @@ if (trustProxy) {
 }
 
 app.use(express.json());
+app.get('/', (req, res, next) => {
+    const dominioOrigen = process.env.REDIRECT_FROM_HOST;
+    const dominioDestino = process.env.REDIRECT_TO_URL;
+
+    if (dominioOrigen && dominioDestino && req.hostname === dominioOrigen) {
+        return res.redirect(302, dominioDestino);
+    }
+
+    next();
+});
 app.use('/api', apiRoutes);
 app.use('/api', (req, res) => res.status(404).json({ error: 'Ruta de API no encontrada.' }));
 
